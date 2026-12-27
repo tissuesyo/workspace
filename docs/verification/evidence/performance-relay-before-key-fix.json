@@ -1,0 +1,75 @@
+{
+  "label": "relay-before-key-fix",
+  "quick": false,
+  "measuredAt": "2026-12-27T17:08:46.782Z",
+  "commit": "cdd1c1a",
+  "uncommittedChanges": false,
+  "environment": {
+    "cpu": "Intel(R) Core(TM) Ultra 9 288V",
+    "threads": 8,
+    "memoryGiB": 32,
+    "docker": "29.10.2",
+    "note": "Client and all containers on one computer; one node of each service."
+  },
+  "plan": {
+    "requests": 4000,
+    "warmup": 500,
+    "parallel": 8,
+    "signIns": 30
+  },
+  "keycloakIdleCpuMsPerSecond": 27,
+  "scenarios": {
+    "signInWithPassword": {
+      "samples": 30,
+      "p50": 83.03,
+      "p95": 95.86,
+      "p99": 131.57,
+      "max": 131.57,
+      "errors": 0,
+      "keycloakTokenRequests": 30,
+      "keycloakCpuMs": 5323,
+      "seconds": 15.7
+    },
+    "signInWithSso": {
+      "samples": 30,
+      "p50": 42.23,
+      "p95": 62.37,
+      "p99": 63.17,
+      "max": 63.17,
+      "errors": 0,
+      "keycloakTokenRequests": 30,
+      "keycloakCpuMs": 3032,
+      "seconds": 14.5
+    },
+    "firstRequest": {
+      "samples": 90,
+      "p50": 8.61,
+      "p95": 10.35,
+      "p99": 11.76,
+      "max": 11.76,
+      "errors": 0,
+      "keycloakTokenRequests": 0,
+      "keycloakCpuMs": 744,
+      "seconds": 1.1
+    },
+    "steady": {
+      "samples": 4000,
+      "p50": 35.88,
+      "p95": 71.39,
+      "p99": 98.7,
+      "max": 195.1,
+      "errors": 0,
+      "keycloakTokenRequests": 0,
+      "keycloakCpuMs": 43622,
+      "seconds": 22.8,
+      "perSecond": 202,
+      "addedByBff": {
+        "samples": 4000,
+        "p50": 5.19,
+        "p95": 15.63,
+        "p99": 27.13,
+        "max": 54.12
+      }
+    }
+  }
+}

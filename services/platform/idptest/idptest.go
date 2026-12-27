@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,6 +33,8 @@ type IDP struct {
 	// Token answers the token endpoint. Tests replace it with SetToken.
 	token   func(url.Values) (int, any)
 	Revoked []string
+	// KeyRequests counts how often the signing keys were asked for.
+	KeyRequests atomic.Int32
 }
 
 func key(t *testing.T) *rsa.PrivateKey {
@@ -59,6 +62,7 @@ func New(t *testing.T) *IDP {
 		})
 	})
 	mux.HandleFunc("/keys", func(w http.ResponseWriter, _ *http.Request) {
+		p.KeyRequests.Add(1)
 		reply(w, 200, jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: p.key.Public(), KeyID: "k1", Algorithm: "RS256", Use: "sig"}}})
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {

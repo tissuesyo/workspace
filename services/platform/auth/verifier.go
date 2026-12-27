@@ -93,7 +93,8 @@ func (v Verifier) Verify(ctx context.Context, raw string) (Principal, error) {
 	if err != nil {
 		return Principal{}, err
 	}
-	token, err := provider.VerifierContext(v.Issuer.Context(ctx), &oidc.Config{
+	// Verifier shares one key set. VerifierContext would ask Keycloak for its keys on every call.
+	token, err := provider.Verifier(&oidc.Config{
 		ClientID:             v.Audience,
 		SkipClientIDCheck:    v.Audience == "",
 		SupportedSigningAlgs: []string{oidc.RS256},

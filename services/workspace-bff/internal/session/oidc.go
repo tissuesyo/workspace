@@ -168,7 +168,7 @@ func (s *service) signIn(r *http.Request) (string, store.Session, string, error)
 		return fail("code exchange failed")
 	}
 	rawID, _ := token.Extra("id_token").(string)
-	idToken, err := provider.VerifierContext(ctx, &oidc.Config{
+	idToken, err := provider.Verifier(&oidc.Config{
 		ClientID: s.ClientID, SupportedSigningAlgs: []string{oidc.RS256},
 	}).Verify(ctx, rawID)
 	if err != nil {

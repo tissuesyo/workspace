@@ -59,6 +59,24 @@ func TestVerifier(t *testing.T) {
 	}
 }
 
+func TestSigningKeysAreShared(t *testing.T) {
+	idp := idptest.New(t)
+	v := auth.Verifier{Issuer: idp.Issuer(t), ClientID: idptest.ClientID, Audience: "chat-api"}
+	raw := idp.Sign(t, idp.Access(time.Minute))
+	for range 5 {
+		if _, err := v.Verify(context.Background(), raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := idp.KeyRequests.Load(); n != 1 {
+		t.Errorf("asked for the signing keys %d times", n)
+	}
+	idp.Close()
+	if _, err := v.Verify(context.Background(), raw); err != nil {
+		t.Error("a known key must work while the identity provider is down")
+	}
+}
+
 func TestIssuerFailsClosedUntilAvailable(t *testing.T) {
 	idp := idptest.New(t)
 	issuer, _ := auth.NewIssuer(idp.URL+"/other", idp.Client())
