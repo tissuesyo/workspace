@@ -1,0 +1,22 @@
+# Tasks (all planned)
+## 0. Review
+- [ ] 0.1 Validate tooling/version matrix, ADR, OpenSpec format and phase-0 evidence.
+## 1. Federation
+- [ ] 1.1 pnpm/shared packages/scaffold and build compatibility spike.
+- [ ] 1.2 Shell/remote routing, UI, theme/i18n and fixture domain screens.
+- [ ] 1.3 Runtime registry/contract, error boundary and independent production build proof (MF-01–05).
+- [ ] 1.4 phase-1 verification gate.
+## 2. BFF
+- [ ] 2.1 Go domain APIs and tests.
+- [ ] 2.2 BFF proxy, registry, dashboard, error/timeout handling.
+- [ ] 2.3 Nginx routing and frontend API integration; isolated mock development only.
+- [ ] 2.4 API-01–04, MF-06 and phase-2 gate.
+## 3. SSO
+- [ ] 3.1 Test Keycloak/Redis/local TLS and realm audiences.
+- [ ] 3.2 OIDC transaction, cookie session, refresh and logout.
+- [ ] 3.3 CSRF, role / ownership and domain token validation.
+- [ ] 3.4 AUTH-01–12 real integration and phase-3 gate; no mock bypass in full profile.
+## 4. Delivery
+- [ ] 4.1 Compose, health, runbook, environment config, clean startup.
+- [ ] 4.2 MF-02, MF-07–08, OPS-01–03 and regression E2E.
+- [ ] 4.3 Final evidence, known limits, demo and user approval for archive.

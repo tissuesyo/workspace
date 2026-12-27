@@ -1,0 +1,27 @@
+# Security design & threat model
+## Trust boundaries
+Browser/Remote JavaScript untrusted for authorization (trusted deployment origin still shares execution); BFF holds OAuth credentials; Keycloak is identity provider; Redis holds session secrets; domain APIs are resource servers. Nginx ingress is not the authorization decision point.
+
+## Authentication
+- Keycloak test realm, confidential BFF client (Client Authentication ON, Standard Flow ON, implicit/direct grants off). Exact redirect URI and post-logout URI, no broad wildcard.
+- Authorization Code + PKCE S256 + high-entropy state and nonce; login transaction server-side TTL ~5 min, bound to browser via one-time HttpOnly transaction cookie, consume once; reject missing/mismatch/replay, verify ID token signature, issuer, audience/client, expiry, nonce (and relevant azp).
+- Use discovery/JWKS over validated TLS; allowlist issuer and configured algorithms; no alg=none and no user-controlled issuer/JWKS. Do not use an ID token as an API access token.
+- returnTo must be allowlisted local path; no external redirect, protocol-relative path, encoded traversal.
+- BFF obtains actual access/refresh token server-side. Redis holds session ID hash or opaque identifier mapping → token(s), subject, expiry, CSRF token; no sensitive values in logs. Restrict Redis network access, use auth/TLS appropriate to environment. No OAuth token in browser JS, storage, fragment, frontend API JSON or bundles.
+- Cookie: __Host-workspace_session; opaque random ID, Secure, HttpOnly, SameSite=Lax, Path=/, no Domain; rotate after auth; expire on logout. Local HTTPS required.
+- Proposed idle 30 min, absolute 8h, token TTL 5 min (test configurable); no session lifespan extension beyond absolute TTL. refresh with per-session distributed lock/atomic update and rotation; losers re-read current state, avoid duplicate refresh. Invalid_grant clears session, 401. Transient IdP outage fail closed for expired token; valid session/access token can continue until expiry where policy permits.
+- Logout: clear session first; revoke refresh token when supported; configure Keycloak logout flow and safe post-logout redirect. Verify local logout and IdP logout separately; avoid sending access/refresh token to app. Backchannel logout/revocation immediacy beyond POC; residual access token validity until expiry is documented.
+
+## Authorization / access token
+POC baseline: configure real Keycloak audience mapper(s) to issue access token with explicit allowed resource audiences (chat-api, drive-api, task-api as appropriate to configuration), separate roles/resource ownership checks per service. Each API validates signature/JWKS, iss, aud for itself, exp/nbf and recognized role/permission. No acceptance of generic ID token or token intended for another API. Do not equate 'aud' with user permission. If baseline multi-audience tokens are too broad, record risk and plan service-specific tokens/token exchange as future variant; do not bypass audience checks. BFF additionally enforces module access and fixed endpoint permissions. Domain ownership checked from validated token sub + stored owner.
+
+## Request protection
+- Mutating request POST/PATCH/DELETE requires synchronizer CSRF token bound to session, header X-CSRF-Token, plus exact Origin allowlist (trusted workspace origin); reject missing token/invalid Origin; no mutation via GET. OAuth callback uses state+transaction, not mutation CSRF header.
+- Same-origin API, no wildcard CORS with credentials; restrictive CSP (script-src from trusted origins; verify federation resource needs; avoid unsafe-eval/unsafe-inline where possible), frame-ancestors none, nosniff, referrer policy, HTTPS only.
+- Proxy explicit route-to-upstream map, reject unsupported path/method; remove untrusted Authorization/Cookie/identity and X-Forwarded-* headers, set own Bearer token and trusted forwarding data, sanitize redirects/response headers, no open proxy or arbitrary targets; limit request body and deadlines. Never forward session Cookie to service. Strip downstream Set-Cookie unless specifically approved.
+- BFF/remote registry only approved artifacts; deployment pipeline restricts writers, immutable/chunk hashes and protected release. CSP cannot isolate trusted-but-malicious remote. Registry and asset integrity/rollback are release concerns, not UI authorization. No secrets in remote bundles.
+- Log only request id, sanitized route, status, duration, module version and limited non-secret audit actor identifier. No raw cookie/token/code, request payload or credentials.
+
+## Required abuse tests
+Unauthenticated 401; forbidden module 403; ID token as access token rejected; wrong audience/issuer/signature/expiry rejected; cross-user access 404; replayed callback/state/nonce mismatch fails; CSRF missing and wrong Origin fail; logout old session rejected; arbitrary proxy target and forged identity headers rejected; expired token refresh succeeds once with concurrent requests; invalid refresh → session invalidation; registry invalid URL/path/contract rejected; remote outage not disable shell.
+Do not expose test-only bypass in full Compose profile. Phase 1/2 may run isolated local dev mocks without credentials; explicitly mark mock-only and do not count as real auth acceptance. Before production add threat-model review, security scanning/SBOM, Keycloak backchannel logout, secret rotation, per-service audience minimization and HA.

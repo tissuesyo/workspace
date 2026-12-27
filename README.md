@@ -1,0 +1,35 @@
+# Workspace POC Starter Kit v1.1
+文件日期：2026-12-27 ｜ 狀態：Proposed（尚未實作）
+
+目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。這是**規格與開發指引包**，不是可執行程式。
+
+## Quick start
+1. 將本資料夾內所有檔案（含 openspec/）複製到空白 Git repository 根目錄。
+2. 閱讀 POC_SPEC.md、ARCHITECTURE.md、SECURITY.md，確認選型與驗收範圍。
+3. 在 repo 根目錄啟動 Codex、Claude Code 或 OpenCode，貼上 START_AI_AGENT.md 的啟動指令。
+4. 若環境已有 OpenSpec CLI，先確認版本及原本設定，再依該版本初始化整合；保留預先建立的 change，驗證其格式。不得覆蓋現有規格。
+5. 先完成 Phase 0 review，依 IMPLEMENTATION_PLAN.md 一階段一階段實作；每階段須保留驗證證據。
+
+## 文件索引
+| 檔案 | 用途 |
+|---|---|
+| AGENTS.md | Coding Agent 工作規範 |
+| CLAUDE.md | Claude Code 入口，引用 AGENTS.md |
+| START_AI_AGENT.md | 通用啟動、階段 Review 與跨工具交接 Prompt |
+| START_CODEX.md | 舊 Codex 啟動檔相容入口 |
+| CHANGELOG.md | 版本變更紀錄 |
+| ARCHITECTURE.md | 系統架構、部署與資料流 |
+| TECH_STACK.md | 技術選型、版本策略 |
+| POC_SPEC.md | 範圍、畫面、角色與驗收 |
+| MODULE_CONTRACT.md | Host/Remote、Registry、SDK 契約 |
+| SECURITY.md | OIDC、Session、Token、授權與威脅 |
+| IMPLEMENTATION_PLAN.md | Phase 0–4 與驗證門檻 |
+| API_CONTRACT.md | API 契約、錯誤碼 |
+| TEST_PLAN.md | 測試矩陣及 demo 劇本 |
+| docs/adr/0001-poc-decisions.md | 初始設計決策與替代方案 |
+| openspec/changes/bootstrap-workspace-poc/ | 尚未實作的 change（proposal、design、tasks、delta specs）|
+
+規格以 OpenSpec delta requirements 作為行為基準；其他根目錄文件提供設計與補充驗收細節。若有衝突，先提出差異並更新文件，不自行猜測。OpenSpec specs/ 目前沒有已完成的 capability；待證據通過後才依工具流程 archive/merge。
+
+## POC 與正式環境差異
+採自建模擬 Chat 而非 Rocket.Chat；用測試 realm、測試資料與單一 BFF。不得連公司正式服務、匯入正式憑證或個資。Rocket.Chat、GAM、SPIFFE/SPIRE、K8S/Argo CD 為後續研究。
