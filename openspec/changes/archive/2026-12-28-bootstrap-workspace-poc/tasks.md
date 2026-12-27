@@ -20,4 +20,4 @@
 ## 4. Delivery
 - [x] 4.1 Compose, health, runbook, environment config, clean startup.
 - [x] 4.2 MF-02, MF-07–08, OPS-01–03 and regression E2E.
-- [ ] 4.3 Final evidence, known limits, demo and user approval for archive.
+- [x] 4.3 Final evidence, known limits, demo and user approval for archive.

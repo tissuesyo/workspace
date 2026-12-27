@@ -1,5 +1,7 @@
 # Workspace POC — AI Coding Agent 啟動指南 v1.1
 
+> POC 的 Phase 0–4 已於 2026-12-28 完成並結案。以下 Phase 0 Prompt 保留作紀錄；接續工作請先讀 README.md、openspec/specs/ 與 docs/verification/phase-4.md，新的行為變更另建 OpenSpec change。
+
 ## 適用工具
 - Codex、OpenCode（包含 Claude Model）：由 repository root 的 AGENTS.md 作為共用規範。
 - Claude Code：由 CLAUDE.md 引用 AGENTS.md。

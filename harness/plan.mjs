@@ -16,10 +16,9 @@ export function readTestPlan(text = read("TEST_PLAN.md")) {
   return plan;
 }
 
+/** Current specs and open changes. Archived changes are one level deeper, so they do not match. */
 export function readScenarios() {
-  const files = globSync("openspec/{specs,changes/bootstrap-workspace-poc/specs}/*/spec.md", {
-    cwd: root,
-  });
+  const files = globSync("openspec/{specs,changes/*/specs}/*/spec.md", { cwd: root });
   return files.flatMap((file) => {
     const capability = file.replaceAll("\\", "/").split("/").at(-2);
     return [...read(file).matchAll(/^#### Scenario: (.+)$/gm)].map(

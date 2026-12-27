@@ -1,5 +1,5 @@
 # Workspace POC Starter Kit v1.5
-文件日期：2026-12-27 ｜ 狀態：Phase 4 已實作
+文件日期：2026-12-27 ｜ 狀態：POC 已完成並由使用者同意結案
 
 目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 
@@ -50,9 +50,10 @@ docker compose -f infra/docker-compose.yml down
 | infra/ | Nginx、Compose 與模組 registry |
 | harness/ | 驗收指令、架構規則測試、規格與測試的追溯表 |
 | docs/verification/ | 各階段報告與自動產生的證據 |
-| openspec/changes/bootstrap-workspace-poc/ | 已實作、待使用者同意 archive 的 change（proposal、design、tasks、delta specs）|
+| openspec/specs/ | 正式規格（四個 capability） |
+| openspec/changes/archive/ | 已完成的 change，保留 proposal、design 與 tasks |
 
-規格以 OpenSpec delta requirements 作為行為基準；其他根目錄文件提供設計與補充驗收細節。若有衝突，先提出差異並更新文件，不自行猜測。OpenSpec specs/ 目前沒有已完成的 capability；待證據通過後才依工具流程 archive/merge。
+規格以 `openspec/specs/` 作為行為基準；其他根目錄文件提供設計與補充驗收細節。若有衝突，先提出差異並更新文件，不自行猜測。新的行為變更先建立 OpenSpec change，待證據通過且使用者同意後才 archive。
 
 ## POC 與正式環境差異
 採自建模擬 Chat 而非 Rocket.Chat；用測試 realm、測試資料與單一 BFF。不得連公司正式服務、匯入正式憑證或個資。Rocket.Chat、GAM、SPIFFE/SPIRE、K8S/Argo CD 為後續研究。

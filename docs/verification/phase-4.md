@@ -1,7 +1,7 @@
 # Phase 4 — Delivery
 
 - 日期：2026-12-28
-- 結果：**PASS**（gate）。OpenSpec change 尚未 archive，等待使用者同意。
+- 結果：**PASS**（gate）。使用者於 2026-12-28 同意結案，OpenSpec change 已 archive 至 `openspec/changes/archive/2026-12-28-bootstrap-workspace-poc/`。
 - 分支 / commit：`phase-4-delivery` / `515e941`
 - 環境：Windows 11、Node 24.21.0、Go 1.27.5、Docker Engine 29.10.2、Keycloak 26.8.4、Redis 8.12.2、Nginx 1.30.9、Microsoft Edge
 - 指令：`corepack pnpm gate`（約 7 分鐘）
@@ -30,6 +30,6 @@
 - Keycloak 沒有回應且 token 快到期時，每個請求可能多等 5 秒。
 - 其他限制列在 `docs/RUNBOOK.md` 的「已知限制」。
 
-## 待使用者決定
+## 結案
 
-- 是否接受 POC 結果，並 archive OpenSpec change（task 4.3）。
+Archive 時調整了規格檢查與追溯的讀取位置，之後重新執行完整 gate；`evidence/phase-4.json` 是這次的結果，因此 commit 與上方的實作 commit 不同。

@@ -2,6 +2,7 @@
 
 ## v1.5 — 2026-12-28
 - 完成 Phase 4：容器內的模組版本發布與還原、行事曆範例模組、服務中斷測試與操作手冊。詳見 docs/adr/0005-phase-4-decisions.md 與 docs/RUNBOOK.md。
+- 使用者同意結案。OpenSpec change 已 archive，正式規格在 openspec/specs/。
 
 ## v1.4 — 2026-12-27
 - 完成 Phase 3：Keycloak 登入、Redis session、token refresh、登出、domain API 驗證與本機 HTTPS。詳見 docs/adr/0004-phase-3-decisions.md。
