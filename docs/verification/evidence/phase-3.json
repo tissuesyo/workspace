@@ -1,0 +1,97 @@
+{
+  "phase": 3,
+  "result": "PASS",
+  "commit": "61c0917af2e89f8d28a090f2d0c533c139e8cabb",
+  "uncommittedChanges": false,
+  "finishedAt": "2026-12-27T15:49:48.136Z",
+  "environment": {
+    "platform": "win32-x64",
+    "node": "v24.21.0"
+  },
+  "hostSha256": "f40ece66bb2b33994e079e95c3b1007fc8552864803f7502b174a991d5f920a1",
+  "steps": [
+    {
+      "name": "lint",
+      "command": "corepack pnpm lint",
+      "exitCode": 0,
+      "seconds": 34.2
+    },
+    {
+      "name": "typecheck",
+      "command": "corepack pnpm typecheck",
+      "exitCode": 0,
+      "seconds": 28.7
+    },
+    {
+      "name": "unit",
+      "command": "corepack pnpm test --reporter=default --reporter=json --outputFile.json=\"D:\\Git\\tissue-workspace\\.artifacts\\gate\\unit.json\"",
+      "exitCode": 0,
+      "seconds": 18.2
+    },
+    {
+      "name": "spec",
+      "command": "corepack pnpm spec:validate",
+      "exitCode": 0,
+      "seconds": 3.8
+    },
+    {
+      "name": "traceability",
+      "command": "corepack pnpm check:trace",
+      "exitCode": 0,
+      "seconds": 1.2
+    },
+    {
+      "name": "build",
+      "command": "corepack pnpm build",
+      "exitCode": 0,
+      "seconds": 17
+    },
+    {
+      "name": "go",
+      "command": "corepack pnpm test:go",
+      "exitCode": 0,
+      "seconds": 70.4
+    },
+    {
+      "name": "e2e",
+      "command": "corepack pnpm test:e2e --reporter=list,json",
+      "exitCode": 0,
+      "seconds": 28.2
+    },
+    {
+      "name": "compose",
+      "command": "corepack pnpm test:compose",
+      "exitCode": 0,
+      "seconds": 220.8
+    }
+  ],
+  "tests": {
+    "MF-01": "PASS",
+    "MF-02": "PASS",
+    "MF-03": "PASS",
+    "MF-04": "PASS",
+    "MF-05": "PASS",
+    "MF-06": "PASS",
+    "MF-08": "PASS",
+    "UX-01": "PASS",
+    "UX-02": "PASS",
+    "UX-03": "PASS",
+    "UX-04": "PASS",
+    "API-01": "PASS",
+    "API-02": "PASS",
+    "API-03": "PASS",
+    "API-04": "PASS",
+    "AUTH-01": "PASS",
+    "AUTH-02": "PASS",
+    "AUTH-03": "PASS",
+    "AUTH-04": "PASS",
+    "AUTH-05": "PASS",
+    "AUTH-06": "PASS",
+    "AUTH-07": "PASS",
+    "AUTH-08": "PASS",
+    "AUTH-09": "PASS",
+    "AUTH-10": "PASS",
+    "AUTH-11": "PASS",
+    "AUTH-12": "PASS"
+  }
+}

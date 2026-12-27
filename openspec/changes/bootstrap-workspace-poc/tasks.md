@@ -13,10 +13,10 @@
 - [x] 2.3 Dockerfiles, Nginx routing and frontend API integration; isolated mock development only.
 - [x] 2.4 API-01–04, MF-06 and phase-2 gate.
 ## 3. SSO
-- [ ] 3.1 Test Keycloak/Redis/local TLS and realm audiences.
-- [ ] 3.2 OIDC transaction, cookie session, refresh and logout.
-- [ ] 3.3 CSRF, role / ownership and domain token validation.
-- [ ] 3.4 AUTH-01–12 real integration and phase-3 gate; no mock bypass in full profile.
+- [x] 3.1 Test Keycloak/Redis/local TLS and realm audiences.
+- [x] 3.2 OIDC transaction, cookie session, refresh and logout.
+- [x] 3.3 CSRF, role / ownership and domain token validation.
+- [x] 3.4 AUTH-01–12 real integration and phase-3 gate; no mock bypass in full profile.
 ## 4. Delivery
 - [ ] 4.1 Compose, health, runbook, environment config, clean startup.
 - [ ] 4.2 MF-02, MF-07–08, OPS-01–03 and regression E2E.
