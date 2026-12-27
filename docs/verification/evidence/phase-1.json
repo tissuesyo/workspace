@@ -1,9 +1,9 @@
 {
   "phase": 1,
   "result": "PASS",
-  "commit": "c1a210b1f7de0148a499bb74e0d6a9cfc740eb6e",
+  "commit": "9f9c78ca8b6f0724b72a1ca11b0f7633bfea42b4",
   "uncommittedChanges": false,
-  "finishedAt": "2026-12-27T14:46:22.770Z",
+  "finishedAt": "2026-12-27T14:57:13.407Z",
   "environment": {
     "platform": "win32-x64",
     "node": "v24.21.0"
@@ -14,25 +14,25 @@
       "name": "lint",
       "command": "corepack pnpm lint",
       "exitCode": 0,
-      "seconds": 16.5
+      "seconds": 11.9
     },
     {
       "name": "typecheck",
       "command": "corepack pnpm typecheck",
       "exitCode": 0,
-      "seconds": 9.3
+      "seconds": 8.7
     },
     {
       "name": "unit",
       "command": "corepack pnpm test --reporter=default --reporter=json --outputFile.json=\"D:\\Git\\tissue-workspace\\.artifacts\\gate\\unit.json\"",
       "exitCode": 0,
-      "seconds": 4.7
+      "seconds": 5.1
     },
     {
       "name": "spec",
       "command": "corepack pnpm spec:validate",
       "exitCode": 0,
-      "seconds": 1
+      "seconds": 0.9
     },
     {
       "name": "traceability",
@@ -44,13 +44,13 @@
       "name": "build",
       "command": "corepack pnpm build",
       "exitCode": 0,
-      "seconds": 6.5
+      "seconds": 7.3
     },
     {
       "name": "e2e",
       "command": "corepack pnpm test:e2e --reporter=list,json",
       "exitCode": 0,
-      "seconds": 28.2
+      "seconds": 21.6
     }
   ],
   "tests": {

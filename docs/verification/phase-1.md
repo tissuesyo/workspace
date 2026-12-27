@@ -2,7 +2,7 @@
 
 - 日期：2026-12-27
 - 結果：**PASS**
-- 分支 / commit：`phase-1-federation` / `c1a210b`
+- 分支 / commit：`phase-1-federation` / `9f9c78c`
 - 環境：Windows 11、Node 24.21.0、pnpm 12.31.0、Microsoft Edge
 - 指令：`corepack pnpm gate`
 - 自動證據：`evidence/phase-1.json`（各步驟 exit code、測試 ID、Host SHA256；由 gate 產生，不可手改）
