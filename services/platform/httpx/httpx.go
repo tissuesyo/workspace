@@ -159,7 +159,7 @@ func Log(next http.Handler) http.Handler {
 				route = rc.RoutePattern()
 			}
 			slog.Info("request", "requestId", RequestID(r.Context()), "method", r.Method,
-				"route", route, "status", sw.status, "ms", time.Since(start).Milliseconds())
+				"route", route, "status", sw.status, "ms", float64(time.Since(start).Microseconds())/1000)
 		}()
 		next.ServeHTTP(sw, r)
 	})

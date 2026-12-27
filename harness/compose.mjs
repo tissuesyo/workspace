@@ -1,5 +1,6 @@
 // Builds the containers, runs tests/compose against them, and removes them again.
 // Arguments select tests, for example `corepack pnpm test:compose delivery`.
+// `corepack pnpm measure <label>` measures performance instead.
 // Uses its own project name and port, so a running demo is not touched.
 import { spawnSync } from "node:child_process";
 import { cpSync, rmSync } from "node:fs";
@@ -36,7 +37,9 @@ try {
     compose("build", "--quiet") ||
     compose("up", "--detach", "--wait", "--wait-timeout", "120");
   if (status) compose("logs", "--tail", "20");
-  else {
+  else if (process.argv[2] === "measure") {
+    status = run(process.execPath, ["tools/measure.mjs", ...process.argv.slice(3)]);
+  } else {
     const reporter = process.env.COMPOSE_REPORT ? "list,json" : "list";
     const settings = "tests/compose/playwright.config.ts";
     status = run(

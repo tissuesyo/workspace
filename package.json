@@ -20,7 +20,8 @@
     "check:trace": "node harness/check-traceability.mjs",
     "gate": "node harness/gate.mjs",
     "test:go": "node harness/go.mjs",
-    "test:compose": "node harness/compose.mjs"
+    "test:compose": "node harness/compose.mjs",
+    "measure": "node harness/compose.mjs measure"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
