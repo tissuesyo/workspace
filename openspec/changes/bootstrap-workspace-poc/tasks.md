@@ -2,11 +2,11 @@
 ## 0. Review
 - [x] 0.1 Validate tooling/version matrix, ADR, OpenSpec format and phase-0 evidence.
 ## 1. Federation
-- [ ] 1.0 Harness: `pnpm gate`, architecture rules with negative tests, spec-to-test traceability, generated evidence.
-- [ ] 1.1 pnpm/shared packages/scaffold and build compatibility spike.
-- [ ] 1.2 Shell/remote routing, UI, theme/i18n and fixture domain screens.
-- [ ] 1.3 Runtime registry/contract, error boundary and independent production build proof (MF-01–05).
-- [ ] 1.4 phase-1 verification gate.
+- [x] 1.0 Harness: `pnpm gate`, architecture rules with negative tests, spec-to-test traceability, generated evidence.
+- [x] 1.1 pnpm/shared packages/scaffold and build compatibility spike.
+- [x] 1.2 Shell/remote routing, UI, theme/i18n and fixture domain screens.
+- [x] 1.3 Runtime registry/contract, error boundary and independent production build proof (MF-01–05).
+- [x] 1.4 phase-1 verification gate.
 ## 2. BFF
 - [ ] 2.1 Go domain APIs and tests; reuse contract fixtures from packages/contracts.
 - [ ] 2.2 BFF proxy, registry, dashboard, error/timeout handling.
