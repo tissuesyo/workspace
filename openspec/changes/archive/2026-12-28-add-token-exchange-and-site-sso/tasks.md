@@ -8,4 +8,4 @@
 - [x] 5.5 `drive.test` 與 `task.test`：Nginx、憑證、Compose profile、各自的 session（AUTH-17、AUTH-18、AUTH-19）。
 - [x] 5.6 重新量測並完成比較報告（OPS-04）。
 - [x] 5.7 更新 SECURITY、ARCHITECTURE、API_CONTRACT、RUNBOOK 與 ADR；執行完整 gate；完成 phase-5 報告。
-- [ ] 5.8 使用者驗收後 archive。
+- [x] 5.8 使用者驗收後 archive。

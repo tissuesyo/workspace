@@ -1,5 +1,5 @@
 # Workspace POC Starter Kit v1.6
-文件日期：2026-12-27 ｜ 狀態：Phase 5 已實作：每個 API 專用 token、獨立網站 SSO 與效能量測
+文件日期：2026-12-27 ｜ 狀態：Phase 5 已完成並由使用者同意結案：每個 API 專用 token、獨立網站 SSO 與效能量測
 
 目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 

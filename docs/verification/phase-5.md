@@ -1,7 +1,7 @@
 # Phase 5 — Token Exchange、獨立網站 SSO 與效能證據
 
 - 日期：2026-12-28
-- 結果：**PASS**（gate）。等待使用者驗收，OpenSpec change 尚未 archive。
+- 結果：**PASS**（gate）。使用者於 2026-12-28 同意結案，OpenSpec change 已 archive 至 `openspec/changes/archive/2026-12-28-add-token-exchange-and-site-sso/`。Archive 只變更規格與文件，之後重跑規格、追溯、lint 與單元測試，沒有重跑容器測試。
 - 分支 / commit：`phase-5-token-exchange` / `ecf6cca`
 - 環境：Windows 11、Node 24.21.0、Go 1.27.5、Docker Engine 29.10.2、Keycloak 26.8.4、Redis 8.12.2、Nginx 1.30.9、Microsoft Edge
 - 指令：`corepack pnpm gate`（約 9 分鐘）
