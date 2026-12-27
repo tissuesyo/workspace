@@ -16,7 +16,7 @@ Workspace SHALL provide consistent supported theme and locale across all loaded 
 - **THEN** the shell and active module reflect the same setting
 
 ### Requirement: Minimal domain interactions
-Workspace SHALL support mock message creation, file metadata CRUD, and task creation/status change with loading, empty and error states.
+Workspace SHALL support mock message creation, file metadata list/add/delete, and task creation/status change with loading, empty and error states.
 #### Scenario: Create task
 - **WHEN** an authorized user creates a valid task
 - **THEN** it appears in the task list with initial todo status

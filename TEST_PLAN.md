@@ -8,9 +8,13 @@ All tests are planned, not executed. Pass requires evidence from actual built ar
 | MF-03 | 1 | drive asset unavailable | shell/sidebar usable; chat/task reachable, retry state | browser |
 | MF-04 | 1 | direct /drive, refresh/back-forward | correct module and route | E2E |
 | MF-05 | 1 | theme, locale, dialog portal from each remote | consistent color/language; no duplicate router/React runtime errors | E2E |
-| MF-06 | 2/4 | registry entry invalid origin/path/version | rejected safely; no unsafe code fetch | unit/E2E |
+| MF-06 | 1/2/4 | registry entry invalid origin/path/version | rejected safely; no unsafe code fetch | unit/E2E |
 | MF-07 | 4 | approved extra module via registry and edge | appears, loads without host build | deploy |
-| MF-08 | 4 | rollback manifest/asset version | previous module loads; existing chunk still available | deploy |
+| MF-08 | 1/4 | rollback manifest/asset version | previous module loads; existing chunk still available | deploy |
+| UX-01 | 1 | create/update/delete items in each module | item appears with expected state; dashboard count updates | E2E |
+| UX-02 | 1 | invalid message/file/task input | validation error; no mutation request sent | E2E |
+| UX-03 | 1 | one domain API unavailable | explicit unavailable state, others usable, retry recovers | E2E |
+| UX-04 | 1 | 375 px wide screen | menu usable; no sideways page scroll | E2E |
 | API-01 | 2 | CRUD happy/invalid payload/missing item | 2xx/400/404; consistent envelope | Go/E2E |
 | API-02 | 2 | upstream unavailable/slow | 502/504 in bounded time; request ID | integration |
 | API-03 | 2 | dashboard partial failure | authorized healthy section remains; unavailable status | integration |

@@ -1,0 +1,29 @@
+{
+  "name": "@workspace/chat-remote",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@workspace/contracts": "workspace:*",
+    "@workspace/design-tokens": "workspace:*",
+    "@workspace/sdk": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@workspace/config": "workspace:*",
+    "tailwindcss": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -8,6 +8,7 @@ Each remote SHALL have an independently deployable build artifact loaded by the 
 #### Scenario: Register module
 - **WHEN** an approved compatible module is added via registry and required asset routing
 - **THEN** authorized users can navigate to it without a host rebuild
+- **AND** its navigation label is shown in the selected locale from registry data
 
 ### Requirement: Trusted compatible module registration
 Workspace SHALL only load registered approved module entries with compatible contract versions.
@@ -25,5 +26,5 @@ Workspace SHALL handle remote load/render failures in the supported boundary.
 ### Requirement: Remote rollback
 Workspace SHALL support switching to a previous compatible deployed remote version.
 #### Scenario: Roll back
-- **WHEN** registry/manifest points to previous approved version
+- **WHEN** the registry entry points to a previous approved version directory
 - **THEN** refreshed host sessions load it without a host rebuild

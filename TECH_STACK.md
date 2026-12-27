@@ -1,5 +1,5 @@
 # 技術選型
-下列為目標技術，**非已測試版本鎖定**。Phase 0/1 須建立版本矩陣和可靠的 lockfile，不指定尚未驗證的次版本。
+前端版本已由 Phase 1 驗證並固定在 `pnpm-workspace.yaml` 的 catalog 與 lockfile；後端與基礎設施版本仍待 Phase 2、3 驗證。
 
 | Layer | Target | 說明 |
 |---|---|---|

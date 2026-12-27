@@ -1,0 +1,40 @@
+{
+  "modules": [
+    {
+      "id": "chat",
+      "label": { "zh-TW": "聊天", "en": "Chat" },
+      "icon": "message",
+      "route": "/chat",
+      "entry": "/modules/chat/1.0.0/mf-manifest.json",
+      "remoteName": "chat",
+      "exposedModule": "./App",
+      "contractVersion": 1,
+      "enabled": true,
+      "version": "1.0.0"
+    },
+    {
+      "id": "drive",
+      "label": { "zh-TW": "雲端硬碟", "en": "Drive" },
+      "icon": "folder",
+      "route": "/drive",
+      "entry": "/modules/drive/1.0.0/mf-manifest.json",
+      "remoteName": "drive",
+      "exposedModule": "./App",
+      "contractVersion": 1,
+      "enabled": true,
+      "version": "1.0.0"
+    },
+    {
+      "id": "task",
+      "label": { "zh-TW": "任務", "en": "Tasks" },
+      "icon": "task",
+      "route": "/task",
+      "entry": "/modules/task/1.0.0/mf-manifest.json",
+      "remoteName": "task",
+      "exposedModule": "./App",
+      "contractVersion": 1,
+      "enabled": true,
+      "version": "1.0.0"
+    }
+  ]
+}

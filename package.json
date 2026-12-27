@@ -1,0 +1,39 @@
+{
+  "name": "tissue-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p . && corepack pnpm -r --parallel run typecheck",
+    "test": "vitest run",
+    "build": "corepack pnpm -r --filter \"./apps/*\" run build",
+    "release:local": "node tools/local-edge/release.mjs",
+    "start:local": "node tools/local-edge/start.mjs",
+    "test:e2e": "playwright test --trace off",
+    "spec:validate": "node harness/spec-validate.mjs",
+    "check:trace": "node harness/check-traceability.mjs",
+    "gate": "node harness/gate.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@fission-ai/openspec": "2.4.2",
+    "@playwright/test": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "globals": "catalog:",
+    "jsdom": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  }
+}

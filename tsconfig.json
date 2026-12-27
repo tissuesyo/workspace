@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": ["harness", "tests", "*.config.ts", "tools"],
+  "compilerOptions": { "types": ["node"], "allowJs": true, "checkJs": false }
+}

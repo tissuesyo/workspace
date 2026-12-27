@@ -1,0 +1,19 @@
+{
+  "modules": [
+    {
+      "id": "drive",
+      "label": {
+        "zh-TW": "雲端硬碟",
+        "en": "Drive"
+      },
+      "icon": "folder",
+      "route": "/drive",
+      "entry": "https://evil.example/modules/drive/1.0.0/mf-manifest.json",
+      "remoteName": "drive",
+      "exposedModule": "./App",
+      "contractVersion": 1,
+      "enabled": true,
+      "version": "1.0.0"
+    }
+  ]
+}

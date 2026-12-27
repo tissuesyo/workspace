@@ -6,9 +6,10 @@ GET /api/workspace/modules（登入後）回應：
   "modules": [
     {
       "id": "drive",
-      "nameKey": "workspace.drive",
+      "label": { "zh-TW": "雲端硬碟", "en": "Drive" },
+      "icon": "folder",
       "route": "/drive",
-      "entry": "/modules/drive/mf-manifest.json",
+      "entry": "/modules/drive/1.0.0/mf-manifest.json",
       "remoteName": "drive",
       "exposedModule": "./App",
       "contractVersion": 1,
@@ -18,7 +19,11 @@ GET /api/workspace/modules（登入後）回應：
   ]
 }
 ```
-固定可信 server config（初期 JSON file）；只回傳啟用且 user 有權使用的 modules。驗證 module ID、unique route/name、entry 精確 allowlist、version、route prefix。拒絕外站、URL userinfo、路徑 traversal、redirect 和不符合已知資產來源的 manifest/chunks。新 remote 可透過更新 allowlist/registry + edge route 增加，不重新 build Host；Phase 4 需證明。前端也做 defense-in-depth；不能把「同源」當作允許任意路徑的理由。
+`label` 由 registry 直接提供兩種語言，Host 不內建模組名稱，新增 module 才不需重新 build Host。`icon` 只能是 Host 已知名稱，未知值顯示預設圖示。
+
+`entry` 必須等於 `/modules/{id}/{version}/mf-manifest.json`。registry 是唯一的版本切換點：發布新版本是新增版本目錄後更新 registry，rollback 是把 registry 指回舊版本；已發布的版本目錄不可覆寫。單一來源為 `packages/contracts`，合法與非法範例在 `packages/contracts/fixtures/registry/`，前端與 Phase 2 的 Go BFF 必須共用同一組範例測試。
+
+固定可信 server config（初期 JSON file）；只回傳啟用且 user 有權使用的 modules。驗證 module ID、unique route/name、entry 精確 allowlist、version、route prefix。拒絕外站、URL userinfo、路徑 traversal、redirect 和不符合已知資產來源的 manifest/chunks。新 remote 可透過更新 allowlist/registry + edge route 增加，不重新 build Host；Phase 4 以不需要新 API 的純前端 module 證明；帶新 API 的 module 仍需更新 SDK 前綴與 BFF 路由。前端也做 defense-in-depth；不能把「同源」當作允許任意路徑的理由。
 
 ## Remote API surface
 每個 remote 預設暴露 ./App；輸出 default React component：
@@ -26,9 +31,9 @@ GET /api/workspace/modules（登入後）回應：
 export interface WorkspaceContext {
   api: {
     get<T>(path: string, signal?: AbortSignal): Promise<T>;
-    post<T>(path: string, body: unknown): Promise<T>;
-    patch<T>(path: string, body: unknown): Promise<T>;
-    delete(path: string): Promise<void>;
+    post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T>;
+    patch<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T>;
+    delete(path: string, signal?: AbortSignal): Promise<void>;
   };
   user: { id: string; displayName: string; roles: readonly string[] };
   locale: "zh-TW" | "en";
@@ -40,6 +45,7 @@ export interface RemoteAppProps {
   basePath: string;
 }
 ```
+API 失敗時拋出 `ApiError { status, code, requestId }`。
 SDK API path 限定 /api/ 已知前綴，同源 credentials，自動附 CSRF header（mutation），不接受 arbitrary absolute URL，不提供 access token getter。導航使用合法相對 app path。Host 採傳入 interface（避免跨 bundle Context/Store identity 失配）；共享 SDK 為 compile-time contracts + pure helpers。
 
 Host router 擁有 BrowserRouter；remote 使用 parent router 相對路徑，驗證 React Router package/runtime context sharing；standalone 開發 adapter 可有自己的 router，但不能在 federated expose 入口重建 global router。QueryClient scope per module；cache key 帶 domain，logout 清除 cache。若共用 provider，必須驗證 runtime 同一 instance。

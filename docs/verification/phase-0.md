@@ -209,3 +209,13 @@ corepack pnpm test:e2e
 - [Keycloak Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html)、[Keycloak OIDC endpoints](https://www.keycloak.org/securing-apps/oidc-layers)
 - [OpenSpec Getting Started](https://github.com/Fission-AI/OpenSpec/blob/main/docs/getting-started.md)
 - [容器內 `.localhost` 解析異常案例](https://kiwix.lema.org/serverfault.com_en_all_2023-11/questions/1128965/curl-has-incorrect-dns-resolution-in-a-dind-context)
+
+## 10. 後續結果（2026-12-27）
+
+使用者要求先優化規劃再開始實作。第 4 節建議已套用到規格，決策記錄於 `docs/adr/0002-phase-1-decisions.md`。
+
+- `openspec validate bootstrap-workspace-poc --strict`（2.4.2）：PASS
+- 為符合套件發布滿一天才可安裝的規則，radix-ui 改為 1.9.1、@tanstack/react-query 改為 5.108.9；實際版本以 lockfile 為準
+- Federation production build 與 React singleton：PASS，見 `phase-1.md`
+- D6（`.test` 網域與 hosts 檔）仍待 Phase 2 前確認
+- Issuer、TLS 與本機 CA 仍為 NOT VERIFIED，列為 Phase 3 第一步

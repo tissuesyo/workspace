@@ -7,9 +7,10 @@
 |---|---|---|
 | alice | chat, drive, task | 自己的檔案/任務、共同示範聊天室 |
 | bob | chat, task | 自己的任務、共同示範聊天室；drive API 403 |
+| carol | drive, task | 自己的檔案/任務；用於驗證 Drive 與 Task 跨使用者存取回 404 |
 | anonymous | 無 | protected endpoints 401 |
 
-只有測試使用者。Domain service 依 sub/role 與 resource owner 驗證，不能依 UI 隱藏推斷授權。資料 in-memory、每次重啟重設，無實際檔案內容。
+只有測試使用者。測試 realm 為每位使用者固定 UUID，domain fixture 的 owner 使用相同值，並以測試確認一致。直接開啟未出現在 registry 的 module 路由時，Shell 統一顯示「無法使用或沒有權限」。Domain service 依 sub/role 與 resource owner 驗證，不能依 UI 隱藏推斷授權。資料 in-memory、每次重啟重設，無實際檔案內容。
 
 ## UX
 | Page | Owner | Required behavior |

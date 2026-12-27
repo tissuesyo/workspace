@@ -1,7 +1,7 @@
 # Workspace POC Starter Kit v1.1
-文件日期：2026-12-27 ｜ 狀態：Proposed（尚未實作）
+文件日期：2026-12-27 ｜ 狀態：Phase 1 前端已實作
 
-目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。這是**規格與開發指引包**，不是可執行程式。
+目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 
 ## Quick start
 1. 將本資料夾內所有檔案（含 openspec/）複製到空白 Git repository 根目錄。
@@ -9,6 +9,16 @@
 3. 在 repo 根目錄啟動 Codex、Claude Code 或 OpenCode，貼上 START_AI_AGENT.md 的啟動指令。
 4. 若環境已有 OpenSpec CLI，先確認版本及原本設定，再依該版本初始化整合；保留預先建立的 change，驗證其格式。不得覆蓋現有規格。
 5. 先完成 Phase 0 review，依 IMPLEMENTATION_PLAN.md 一階段一階段實作；每階段須保留驗證證據。
+
+## 本機執行（Phase 1）
+需要 Node 24 與 Windows 內建的 Microsoft Edge（E2E 使用）。目前是模擬資料，尚未連接登入系統。
+```bash
+corepack pnpm install --frozen-lockfile
+corepack pnpm build
+corepack pnpm release:local   # 內容變更但版本相同時會拒絕；示範環境可加 --clean
+corepack pnpm start:local     # http://127.0.0.1:8088
+corepack pnpm gate            # 完整驗收
+```
 
 ## 文件索引
 | 檔案 | 用途 |
@@ -26,7 +36,9 @@
 | IMPLEMENTATION_PLAN.md | Phase 0–4 與驗證門檻 |
 | API_CONTRACT.md | API 契約、錯誤碼 |
 | TEST_PLAN.md | 測試矩陣及 demo 劇本 |
-| docs/adr/0001-poc-decisions.md | 初始設計決策與替代方案 |
+| docs/adr/ | 設計決策與替代方案 |
+| harness/ | 驗收指令、架構規則測試、規格與測試的追溯表 |
+| docs/verification/ | 各階段報告與自動產生的證據 |
 | openspec/changes/bootstrap-workspace-poc/ | 尚未實作的 change（proposal、design、tasks、delta specs）|
 
 規格以 OpenSpec delta requirements 作為行為基準；其他根目錄文件提供設計與補充驗收細節。若有衝突，先提出差異並更新文件，不自行猜測。OpenSpec specs/ 目前沒有已完成的 capability；待證據通過後才依工具流程 archive/merge。

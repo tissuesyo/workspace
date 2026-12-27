@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "@workspace/design-tokens/theme.css";
+@import "@workspace/design-tokens/values.css";
+@source "../../../packages/ui/src";
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}

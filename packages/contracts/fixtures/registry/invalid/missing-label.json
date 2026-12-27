@@ -1,0 +1,18 @@
+{
+  "modules": [
+    {
+      "id": "drive",
+      "label": {
+        "en": "Drive"
+      },
+      "icon": "folder",
+      "route": "/drive",
+      "entry": "/modules/drive/1.0.0/mf-manifest.json",
+      "remoteName": "drive",
+      "exposedModule": "./App",
+      "contractVersion": 1,
+      "enabled": true,
+      "version": "1.0.0"
+    }
+  ]
+}
