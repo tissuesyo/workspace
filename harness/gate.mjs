@@ -9,7 +9,12 @@ const { phase } = JSON.parse(readFileSync(new URL("./phase.json", import.meta.ur
 const work = join(root, ".artifacts", "gate");
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
-const reports = { unit: join(work, "unit.json"), e2e: join(work, "e2e.json") };
+const reports = {
+  unit: join(work, "unit.json"),
+  e2e: join(work, "e2e.json"),
+  go: join(work, "go.json"),
+  compose: join(work, "compose.json"),
+};
 const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8" }).stdout.trim();
 
 function run(name, command, env = {}) {
@@ -47,13 +52,16 @@ function resultsById() {
   for (const file of load(reports.unit)?.testResults ?? []) {
     for (const test of file.assertionResults) add(test.fullName, test.status === "passed");
   }
+  for (const { title, passed } of load(reports.go) ?? []) add(title, passed);
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {
       add(spec.title, spec.ok && spec.tests.every((test) => test.status === "expected"));
     }
     for (const child of suite.suites ?? []) walk(child);
   };
-  for (const suite of load(reports.e2e)?.suites ?? []) walk(suite);
+  for (const file of [reports.e2e, reports.compose]) {
+    for (const suite of load(file)?.suites ?? []) walk(suite);
+  }
   return results;
 }
 
@@ -69,16 +77,22 @@ const steps = await Promise.all([
   run("spec", "corepack pnpm spec:validate"),
   run("traceability", "corepack pnpm check:trace"),
   run("build", "corepack pnpm build"),
+  run("go", "corepack pnpm test:go", { GO_REPORT: reports.go }),
 ]);
-if (steps.every((step) => step.exitCode === 0)) {
-  steps.push(
-    await run("e2e", "corepack pnpm test:e2e --reporter=list,json", {
-      PLAYWRIGHT_JSON_OUTPUT_NAME: reports.e2e,
-    }),
-  );
-} else {
-  steps.push({ name: "e2e", command: "corepack pnpm test:e2e", exitCode: null, seconds: 0 });
-  console.log("NOT RUN  e2e (an earlier step failed)");
+// The browser suites need the builds, and running them one after another keeps timing reliable.
+for (const [name, command, env] of [
+  [
+    "e2e",
+    "corepack pnpm test:e2e --reporter=list,json",
+    { PLAYWRIGHT_JSON_OUTPUT_NAME: reports.e2e },
+  ],
+  ["compose", "corepack pnpm test:compose", { COMPOSE_REPORT: reports.compose }],
+]) {
+  if (steps.every((step) => step.exitCode === 0)) steps.push(await run(name, command, env));
+  else {
+    steps.push({ name, command, exitCode: null, seconds: 0 });
+    console.log(`NOT RUN  ${name} (an earlier step failed)`);
+  }
 }
 
 const results = resultsById();

@@ -30,12 +30,13 @@
 - POC 亦採 fail closed；不可保留能在正式設定誤開的假登入、skip TLS/JWT validation 或任意 proxy URL。
 
 ## Harness（規則由程式檢查，不靠記憶）
-- 唯一驗收指令：`corepack pnpm gate`。它執行 lint、typecheck、unit、OpenSpec、追溯、build、E2E，並產生 `docs/verification/evidence/phase-N.json`。證據檔不可手改；gate 失敗就不得勾選 tasks。
+- 唯一驗收指令：`corepack pnpm gate`。它執行 lint、typecheck、unit、OpenSpec、追溯、build、Go 檢查、E2E 與容器測試（需啟動 Docker Desktop），並產生 `docs/verification/evidence/phase-N.json`。證據檔不可手改；gate 失敗就不得勾選 tasks。
 - 目前 phase 記在 `harness/phase.json`。只有使用者同意進入下一階段後才能調高；調高後，該階段在 TEST_PLAN.md 的測試 ID 會立即變成必要項目。
 - 新增或修改 OpenSpec scenario：同步更新 `harness/traceability.json`，並在測試名稱放入 TEST_PLAN.md 的 ID。
 - 架構邊界在 `eslint.config.js`，訊息會說明正確做法。新增例外需 ADR；新增規則需在 `harness/architecture.test.ts` 加一個會被擋下的案例。
 - 同一個錯誤發生兩次，就把它變成檢查或測試，不要只在文件加提醒。
 - 模組 registry 的規則以 `packages/contracts/fixtures/registry/` 為準；TypeScript 與 Go 都必須通過同一組範例。
+- 模擬登入只存在於 `mockauth` build tag；一般 build 沒有真實認證就必須拒絕啟動，`corepack pnpm test:go` 會檢查。
 
 ## Quality gate
 - lint/typecheck/unit/build；Go test ./...、go vet ./...；有容器時執行 integration 與 Playwright。

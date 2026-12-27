@@ -40,14 +40,17 @@ apps/{workspace-shell,chat-remote,drive-remote,task-remote}/
   package.json
   Dockerfile
 packages/{ui,design-tokens,workspace-sdk,contracts,config}/
+services/platform/          # 共用：錯誤格式、JSON、log、認證介面
 services/{workspace-bff,chat-api,drive-api,task-api}/
   cmd/server/main.go
   internal/{handler,service,client,middleware,store}/
   go.mod
   Dockerfile
 infra/{nginx,keycloak}/
+infra/registry/registry.json
 infra/docker-compose.yml
-tests/e2e/
+infra/docker-compose.mock.yml   # 僅開發：模擬身分
+tests/{e2e,compose}/
 docs/{adr,verification}/
 openspec/
 ```

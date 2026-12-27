@@ -3,13 +3,14 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { binDir } from "../../harness/go.mjs";
 import { releaseModule } from "../../tools/local-edge/release.mjs";
 import { createStack } from "../../tools/local-edge/stack.mjs";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const shellDist = join(root, "apps/workspace-shell/dist");
 export const readRegistry = () =>
-  JSON.parse(readFileSync(join(root, "tools/local-edge/registry.json"), "utf8")) as {
+  JSON.parse(readFileSync(join(root, "infra/registry/registry.json"), "utf8")) as {
     modules: Record<string, unknown>[];
   };
 
@@ -32,7 +33,12 @@ export const test = base.extend<Fixtures>({
   },
   stack: async ({ releases }, provide) => {
     const registry = readRegistry();
-    const stack = await createStack({ shellDir: shellDist, releasesDir: releases, registry });
+    const stack = await createStack({
+      shellDir: shellDist,
+      releasesDir: releases,
+      registry,
+      binDir,
+    });
     await provide(stack);
     await stack.close();
   },

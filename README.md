@@ -1,5 +1,5 @@
-# Workspace POC Starter Kit v1.1
-文件日期：2026-12-27 ｜ 狀態：Phase 1 前端已實作
+# Workspace POC Starter Kit v1.3
+文件日期：2026-12-27 ｜ 狀態：Phase 2 後端已實作（尚無真實登入）
 
 目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 
@@ -10,8 +10,8 @@
 4. 若環境已有 OpenSpec CLI，先確認版本及原本設定，再依該版本初始化整合；保留預先建立的 change，驗證其格式。不得覆蓋現有規格。
 5. 先完成 Phase 0 review，依 IMPLEMENTATION_PLAN.md 一階段一階段實作；每階段須保留驗證證據。
 
-## 本機執行（Phase 1）
-需要 Node 24 與 Windows 內建的 Microsoft Edge（E2E 使用）。目前是模擬資料，尚未連接登入系統。
+## 本機執行（Phase 2）
+需要 Node 24、Go 1.27、Docker Desktop 與 Microsoft Edge（E2E 使用）。目前使用模擬身分與記憶體資料，尚未連接登入系統。
 ```bash
 corepack pnpm install --frozen-lockfile
 corepack pnpm build
@@ -19,6 +19,12 @@ corepack pnpm release:local   # 內容變更但版本相同時會拒絕；示範
 corepack pnpm start:local     # http://127.0.0.1:8088
 corepack pnpm gate            # 完整驗收
 ```
+以容器執行（模擬身分，僅供開發）：
+```bash
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.mock.yml up --build --detach --wait
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.mock.yml down
+```
+預設使用者是 Alice。將 cookie `workspace_mock_user` 設為 `bob` 或 `carol` 可切換。只使用 `docker-compose.yml` 時，Go 服務在 Phase 3 完成前會拒絕啟動。
 
 ## 文件索引
 | 檔案 | 用途 |
@@ -37,6 +43,7 @@ corepack pnpm gate            # 完整驗收
 | API_CONTRACT.md | API 契約、錯誤碼 |
 | TEST_PLAN.md | 測試矩陣及 demo 劇本 |
 | docs/adr/ | 設計決策與替代方案 |
+| infra/ | Nginx、Compose 與模組 registry |
 | harness/ | 驗收指令、架構規則測試、規格與測試的追溯表 |
 | docs/verification/ | 各階段報告與自動產生的證據 |
 | openspec/changes/bootstrap-workspace-poc/ | 尚未實作的 change（proposal、design、tasks、delta specs）|

@@ -49,15 +49,19 @@ test("UX-02 rejects invalid input without creating an item", async ({ page }) =>
   expect(mutations).toEqual([]);
 });
 
-test("UX-03 shows a failed domain without hiding the others", async ({ page, stack, problems }) => {
-  stack.fixture.setDown("drive", true);
+test("UX-03 API-03 shows a failed domain without hiding the others", async ({
+  page,
+  stack,
+  problems,
+}) => {
+  await stack.stopApi("drive");
   await page.goto("/");
   const card = page.getByRole("listitem").filter({ hasText: "雲端硬碟" });
   await expect(card.getByText("暫時無法取得")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "任務" }).getByText("3")).toBeVisible();
   await nav(page, "雲端硬碟").click();
   await expect(page.getByRole("alert")).toContainText("無法載入檔案");
-  stack.fixture.setDown("drive", false);
+  await stack.startApi("drive");
   await page.getByRole("button", { name: "重試" }).click();
   await expect(page.getByText("會議紀錄.md")).toBeVisible();
   problems.length = 0;

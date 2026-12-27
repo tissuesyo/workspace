@@ -1,0 +1,80 @@
+# The Workspace. Until Phase 3 adds Keycloak and Redis, the Go services in this file refuse to
+# start. For a local demo without sign-in, add docker-compose.mock.yml.
+name: workspace
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-nginx: &nginx
+  <<: *hardened
+  tmpfs: ["/tmp:uid=101,gid=101,mode=0700"]
+
+services:
+  edge:
+    <<: *nginx
+    build: ./nginx
+    image: workspace/edge
+    ports: ["127.0.0.1:${WORKSPACE_PORT:-8088}:8080"]
+    networks: [public, web]
+    depends_on:
+      workspace-bff: { condition: service_healthy }
+      shell-static: { condition: service_healthy }
+
+  shell-static:
+    <<: *nginx
+    build: { context: .., dockerfile: apps/workspace-shell/Dockerfile }
+    image: workspace/shell
+    networks: [web]
+  chat-static:
+    <<: *nginx
+    build: { context: .., dockerfile: apps/chat-remote/Dockerfile }
+    image: workspace/chat-remote:1.0.0
+    networks: [web]
+  drive-static:
+    <<: *nginx
+    build: { context: .., dockerfile: apps/drive-remote/Dockerfile }
+    image: workspace/drive-remote:1.0.0
+    networks: [web]
+  task-static:
+    <<: *nginx
+    build: { context: .., dockerfile: apps/task-remote/Dockerfile }
+    image: workspace/task-remote:1.0.0
+    networks: [web]
+
+  workspace-bff:
+    <<: *hardened
+    build: { context: ../services, dockerfile: workspace-bff/Dockerfile }
+    image: workspace/bff
+    environment:
+      PUBLIC_ORIGIN: http://127.0.0.1:${WORKSPACE_PORT:-8088}
+      REGISTRY_FILE: /etc/workspace/registry.json
+      CHAT_API_URL: http://chat-api:8080
+      DRIVE_API_URL: http://drive-api:8080
+      TASK_API_URL: http://task-api:8080
+    # The directory is mounted, not the file, so that replacing the file is visible.
+    volumes: ["./registry:/etc/workspace:ro"]
+    networks: [web, services]
+  chat-api:
+    <<: *hardened
+    build: { context: ../services, dockerfile: chat-api/Dockerfile }
+    image: workspace/chat-api
+    networks: [services]
+  drive-api:
+    <<: *hardened
+    build: { context: ../services, dockerfile: drive-api/Dockerfile }
+    image: workspace/drive-api
+    networks: [services]
+  task-api:
+    <<: *hardened
+    build: { context: ../services, dockerfile: task-api/Dockerfile }
+    image: workspace/task-api
+    networks: [services]
+
+# Only the edge joins a network with a route to the host. Others cannot reach the internet.
+networks:
+  public:
+  web: { internal: true }
+  services: { internal: true }

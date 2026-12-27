@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { root } from "./plan.mjs";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
@@ -44,6 +47,21 @@ describe("architecture rules reject", () => {
     );
     expect(found.join("\n")).toContain("must not import each other");
   });
+});
+
+it("enables mock authentication only in the mock Compose file", () => {
+  const files = globSync(["infra/**/*", "**/Dockerfile"], {
+    cwd: root,
+    exclude: (path) => String(path).includes("node_modules"),
+    withFileTypes: true,
+  }).filter((entry) => entry.isFile());
+  const mock = files
+    .filter((entry) =>
+      readFileSync(join(entry.parentPath, entry.name), "utf8").includes("mockauth"),
+    )
+    .map((entry) => entry.name);
+  expect(files.length).toBeGreaterThan(9);
+  expect(mock).toEqual(["docker-compose.mock.yml"]);
 });
 
 it("allows normal remote code", async () => {

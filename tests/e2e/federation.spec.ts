@@ -52,7 +52,7 @@ test("MF-02 MF-08 deploys a new Drive and rolls back without rebuilding the Shel
     const entry = registry.modules.find((module) => module.id === "drive")!;
     entry.version = version;
     entry.entry = `/modules/drive/${version}/mf-manifest.json`;
-    stack.fixture.setRegistry(registry);
+    stack.setRegistry(registry);
   };
   await page.goto("/drive");
   await expect(drive).toHaveAttribute("data-version", "1.0.0");
@@ -163,30 +163,45 @@ test("MF-05 shares theme, locale and one React runtime with every module", async
   expect(copies).toEqual([]);
 });
 
-test("MF-06 rejects unsafe or incompatible registry entries without fetching them", async ({
+test("MF-06 shows an incompatible contract without fetching the module", async ({
   page,
   stack,
-  problems,
 }) => {
   const registry = readRegistry();
-  const [chat, drive, task] = registry.modules as [
-    Record<string, unknown>,
-    Record<string, unknown>,
-    Record<string, unknown>,
-  ];
-  chat.entry = "https://evil.example/mf-manifest.json";
-  drive.contractVersion = 2;
-  stack.fixture.setRegistry({ modules: [chat, drive, task] });
+  registry.modules.find((module) => module.id === "drive")!.contractVersion = 2;
+  stack.setRegistry(registry);
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
+  await page.goto("/");
+  await nav(page, "雲端硬碟").click();
+  await expect(page.getByRole("alert")).toContainText("不相容");
+  expect(requests.filter((url) => url.includes("/modules/"))).toEqual([]);
+});
 
+test("MF-06 the Shell refuses an unsafe entry even if the BFF sends one", async ({ page }) => {
+  const registry = readRegistry();
+  registry.modules.find((module) => module.id === "chat")!.entry =
+    "https://evil.example/mf-manifest.json";
+  await page.route("**/api/workspace/modules", (route) => route.fulfill({ json: registry }));
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
   await page.goto("/");
   await expect(nav(page, "任務")).toBeVisible();
   await expect(nav(page, "聊天")).toBeHidden();
-  await nav(page, "雲端硬碟").click();
-  await expect(page.getByRole("alert")).toContainText("不相容");
   await page.goto("/chat");
   await expect(page.getByRole("alert")).toContainText("沒有權限");
-  expect(requests.filter((url) => /evil|\/modules\//.test(url))).toEqual([]);
-  expect(problems).toEqual([]);
+  expect(
+    requests.filter((url) => /evil|\/modules\/(?!$)/.test(url) && !url.includes("/api/")),
+  ).toEqual([]);
+});
+
+test("MF-06 a bad registry update keeps the last good list", async ({ page, stack }) => {
+  await page.goto("/");
+  await expect(nav(page, "聊天")).toBeVisible();
+  const registry = readRegistry();
+  registry.modules[0]!.entry = "//evil.example/mf-manifest.json";
+  stack.setRegistry(registry);
+  await page.reload();
+  await nav(page, "聊天").click();
+  await expect(heading(page, "聊天")).toBeVisible();
 });

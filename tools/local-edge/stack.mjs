@@ -1,10 +1,12 @@
-// Local stand-in for Nginx, the module static servers and the BFF. MOCK ONLY: no authentication.
-import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+// Local stand-in for Nginx and the static servers. The BFF and domain APIs are the real Go services,
+// built with mock authentication. Compose uses the real Nginx instead of this file.
+import { spawn } from "node:child_process";
+import { createReadStream, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import http from "node:http";
+import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
-import { createFixtureApi } from "./fixture-api.mjs";
+import { createInterface } from "node:readline";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -64,11 +66,38 @@ function staticServer(root, { prefix = "/", spa = false } = {}) {
   });
 }
 
-/** Each module gets its own server and port, so one can stop while the others keep running. */
-export async function createStack({ shellDir, releasesDir, registry, port = 0 }) {
-  const fixture = createFixtureApi(registry);
+/** Starts one Go binary and waits until it logs the address it listens on. */
+function startService(binDir, name, env, port = 0) {
+  const file = join(binDir, process.platform === "win32" ? `${name}.exe` : name);
+  const child = spawn(file, [], {
+    env: { SystemRoot: process.env.SystemRoot, ...env, LISTEN_ADDR: `127.0.0.1:${port}` },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  return new Promise((ok, fail) => {
+    child.once("error", fail);
+    child.once("exit", (code) => fail(new Error(`${name} exited with ${code}`)));
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      const entry = JSON.parse(line);
+      if (entry.msg === "listening") {
+        const stop = () =>
+          new Promise((done) => {
+            child.once("exit", done);
+            child.kill();
+          });
+        ok({ port: Number(entry.addr.split(":").at(-1)), stop });
+      }
+    });
+  });
+}
+
+/** Every module and API is a separate process or server, so one can stop while the others run. */
+export async function createStack({ shellDir, releasesDir, registry, binDir, port = 0 }) {
+  const state = mkdtempSync(join(tmpdir(), "workspace-stack-"));
+  const registryFile = join(state, "registry.json");
+  const setRegistry = (next) => writeFileSync(registryFile, JSON.stringify(next));
+  setRegistry(registry);
+
   const shell = staticServer(shellDir, { spa: true });
-  const shellPort = await listen(shell);
   const modules = new Map();
   const startModule = async (id) => {
     if (modules.has(id)) return;
@@ -80,22 +109,40 @@ export async function createStack({ shellDir, releasesDir, registry, port = 0 })
     modules.delete(id);
     if (running) await close(running.server);
   };
-  for (const { id } of registry.modules) await startModule(id);
 
+  const apis = new Map();
+  const apiPorts = {};
+  const startApi = async (domain) => {
+    if (apis.has(domain)) return;
+    const api = await startService(binDir, `${domain}-api`, {}, apiPorts[domain]);
+    apiPorts[domain] = api.port;
+    apis.set(domain, api);
+  };
+  const stopApi = async (domain) => {
+    const api = apis.get(domain);
+    apis.delete(domain);
+    await api?.stop();
+  };
+
+  const [shellPort] = await Promise.all([
+    listen(shell),
+    ...registry.modules.map(({ id }) => startModule(id)),
+    ...["chat", "drive", "task"].map(startApi),
+  ]);
+
+  let bffPort;
   const edge = http.createServer((req, res) => {
-    const requestId = randomUUID();
-    res.setHeader("X-Request-ID", requestId);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     const path = req.url.split("?")[0];
-    if (path.startsWith("/api/")) return fixture.handle(req, res, requestId);
-    if (/^\/(auth|healthz|readyz)(\/|$)/.test(path)) return res.writeHead(404).end();
+    if (/^\/(healthz|readyz)(\/|$)/.test(path)) return res.writeHead(404).end();
     let target = shellPort;
+    if (/^\/(api|auth)\//.test(path)) target = bffPort;
     if (path.startsWith("/modules/")) {
       target = modules.get(path.split("/")[2])?.port;
       if (!target) return res.writeHead(502, { "Content-Type": "text/plain" }).end();
     }
     const upstream = http.request(
-      { host: "127.0.0.1", port: target, path: req.url, method: req.method },
+      { host: "127.0.0.1", port: target, path: req.url, method: req.method, headers: req.headers },
       (reply) => {
         res.writeHead(reply.statusCode, reply.headers);
         reply.pipe(res);
@@ -107,13 +154,27 @@ export async function createStack({ shellDir, releasesDir, registry, port = 0 })
     });
     req.pipe(upstream);
   });
-  const edgePort = await listen(edge, port);
+  const url = `http://127.0.0.1:${await listen(edge, port)}`;
+  const bff = await startService(binDir, "workspace-bff", {
+    PUBLIC_ORIGIN: url,
+    REGISTRY_FILE: registryFile,
+    CHAT_API_URL: `http://127.0.0.1:${apiPorts.chat}`,
+    DRIVE_API_URL: `http://127.0.0.1:${apiPorts.drive}`,
+    TASK_API_URL: `http://127.0.0.1:${apiPorts.task}`,
+  });
+  bffPort = bff.port;
 
   return {
-    url: `http://127.0.0.1:${edgePort}`,
-    fixture,
+    url,
+    setRegistry,
     startModule,
     stopModule,
-    close: () => Promise.all([close(edge), close(shell), ...[...modules.keys()].map(stopModule)]),
+    startApi,
+    stopApi,
+    close: async () => {
+      await Promise.all([close(edge), close(shell), bff.stop()]);
+      await Promise.all([...[...modules.keys()].map(stopModule), ...[...apis.keys()].map(stopApi)]);
+      rmSync(state, { recursive: true, force: true });
+    },
   };
 }

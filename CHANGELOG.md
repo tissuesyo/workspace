@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3 — 2026-12-27
+- 完成 Phase 2：Go domain API、BFF、Nginx、Dockerfile 與 Compose。詳見 docs/adr/0003-phase-2-decisions.md。
+- 本機 stack 改用真實 Go 服務，移除模擬 API。gate 新增 Go 檢查與容器測試。
+
 ## v1.2 — 2026-12-27
 - 依 Phase 0 審查修正規格：registry 提供雙語名稱與版本化 entry、登出流程、下游 401 處理、測試使用者 carol。詳見 docs/adr/0002-phase-1-decisions.md。
 - 新增 harness：單一 gate 指令、架構規則、規格追溯、自動證據。
