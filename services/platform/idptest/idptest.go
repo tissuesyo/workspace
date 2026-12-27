@@ -114,6 +114,11 @@ func (p *IDP) ID(nonce string) Claims {
 	}
 }
 
+// Exchanged returns the claims that Keycloak gives for one API and scope.
+func (p *IDP) Exchanged(audience, scope string, ttl time.Duration) Claims {
+	return p.Access(ttl).With("aud", audience).With("scope", "profile "+scope)
+}
+
 // With returns a copy with one claim changed.
 func (c Claims) With(name string, value any) Claims {
 	next := maps.Clone(c)

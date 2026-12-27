@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -80,10 +81,11 @@ func (i *Issuer) Ready(ctx context.Context) error {
 // such as offline_access, and lets a new module work without a new build.
 var modulePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
-// Verifier accepts access tokens that the issuer signed for one client and one audience.
+// Verifier accepts access tokens that the issuer signed for known clients and one audience.
 type Verifier struct {
-	Issuer   *Issuer
-	ClientID string
+	Issuer *Issuer
+	// Clients may call this API with tokens that were issued to them.
+	Clients []string
 	// Audience is this API. Only the BFF leaves it empty, to read tokens it received directly.
 	Audience string
 }
@@ -107,15 +109,17 @@ func (v Verifier) Verify(ctx context.Context, raw string) (Principal, error) {
 		Party       string `json:"azp"`
 		GivenName   string `json:"given_name"`
 		Username    string `json:"preferred_username"`
+		Scope       string `json:"scope"`
 		RealmAccess struct {
 			Roles []string `json:"roles"`
 		} `json:"realm_access"`
 	}
 	// Keycloak marks access tokens "Bearer" and ID tokens "ID".
-	if token.Claims(&claims) != nil || claims.Type != "Bearer" || claims.Party != v.ClientID || token.Subject == "" {
-		return Principal{}, errors.New("token is not an access token of the workspace client")
+	if token.Claims(&claims) != nil || claims.Type != "Bearer" || !slices.Contains(v.Clients, claims.Party) || token.Subject == "" {
+		return Principal{}, errors.New("token is not an access token of a known client")
 	}
-	p := Principal{Subject: token.Subject, Name: claims.GivenName, Roles: []string{}}
+	p := Principal{Subject: token.Subject, Name: claims.GivenName, Roles: []string{}, Scopes: strings.Fields(claims.Scope),
+		Audience: token.Audience, Expiry: token.Expiry}
 	if p.Name == "" {
 		p.Name = claims.Username
 	}

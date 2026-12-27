@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/tissuesyo/workspace/services/platform/auth"
 	"github.com/tissuesyo/workspace/services/platform/httpx"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/session"
 )
@@ -58,7 +59,10 @@ func check(response *http.Response) error {
 	return nil
 }
 
-func New(target *url.URL, timeout time.Duration, transport http.RoundTripper) http.Handler {
+type credentialKey struct{}
+
+// New forwards to the API of one domain with a credential for that API and the requested action.
+func New(domain string, target *url.URL, timeout time.Duration, transport http.RoundTripper) http.Handler {
 	reverse := &httputil.ReverseProxy{
 		Transport: transport,
 		Rewrite: func(p *httputil.ProxyRequest) {
@@ -68,7 +72,7 @@ func New(target *url.URL, timeout time.Duration, transport http.RoundTripper) ht
 			// Start from nothing: cookies, identity and forwarding headers from the browser end here.
 			p.Out.Header = http.Header{
 				"Accept":              {"application/json"},
-				"Authorization":       {session.From(p.In.Context()).Credential},
+				"Authorization":       {p.In.Context().Value(credentialKey{}).(string)},
 				httpx.RequestIDHeader: {httpx.RequestID(p.In.Context())},
 			}
 			if contentType := p.In.Header.Get("Content-Type"); contentType != "" {
@@ -100,7 +104,12 @@ func New(target *url.URL, timeout time.Duration, transport http.RoundTripper) ht
 		},
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), timeout)
+		credential, err := session.From(r.Context()).Credential(r.Context(), domain, auth.Scope(domain, r.Method))
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), credentialKey{}, credential), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)
 		r.Body = http.MaxBytesReader(w, r.Body, httpx.MaxBody)

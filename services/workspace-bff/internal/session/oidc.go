@@ -43,7 +43,7 @@ type service struct {
 }
 
 func Open(o Options) Service {
-	return &service{o, auth.Verifier{Issuer: o.Issuer, ClientID: o.ClientID}}
+	return &service{o, auth.Verifier{Issuer: o.Issuer, Clients: []string{o.ClientID}}}
 }
 
 func (s *service) Ready(ctx context.Context) error {
@@ -70,8 +70,8 @@ func setCookie(w http.ResponseWriter, name, value string, maxAge int, sameSite h
 
 func clearSession(w http.ResponseWriter) { setCookie(w, Cookie, "", -1, http.SameSiteStrictMode) }
 
-func logError(r *http.Request, message string) {
-	slog.Error(message, "requestId", httpx.RequestID(r.Context()))
+func logError(ctx context.Context, message string) {
+	slog.Error(message, "requestId", httpx.RequestID(ctx))
 }
 
 // ---- Sign-in
@@ -101,7 +101,7 @@ func (s *service) Login(w http.ResponseWriter, r *http.Request) {
 	id := rand.Text()
 	t := store.Transaction{State: rand.Text(), Nonce: rand.Text(), Verifier: oauth2.GenerateVerifier(), ReturnTo: returnTo}
 	if err := s.Store.SaveTransaction(r.Context(), id, t); err != nil {
-		logError(r, "session store failed")
+		logError(r.Context(), "session store failed")
 		httpx.WriteError(w, r, httpx.ErrUnavailable)
 		return
 	}
@@ -126,7 +126,7 @@ func (s *service) Callback(w http.ResponseWriter, r *http.Request) {
 		_ = s.Store.DeleteSession(r.Context(), old.Value)
 	}
 	if err := s.Store.CreateSession(r.Context(), id, value, s.Idle); err != nil {
-		logError(r, "session store failed")
+		logError(r.Context(), "session store failed")
 		httpx.WriteError(w, r, httpx.ErrUnavailable)
 		return
 	}
@@ -231,7 +231,7 @@ func (s *service) failure(w http.ResponseWriter, r *http.Request, err error) err
 	case errors.As(err, new(httpx.Error)):
 		return err
 	default:
-		logError(r, "session store failed")
+		logError(r.Context(), "session store failed")
 		return httpx.ErrUnavailable
 	}
 }
@@ -239,7 +239,7 @@ func (s *service) failure(w http.ResponseWriter, r *http.Request, err error) err
 func public(value store.Session) Session {
 	return Session{
 		User:      auth.Principal{Subject: value.Subject, Name: value.Name, Roles: value.Roles},
-		CSRFToken: value.CSRFToken, Credential: "Bearer " + value.AccessToken,
+		CSRFToken: value.CSRFToken,
 	}
 }
 
@@ -257,28 +257,34 @@ func (s *service) Resolve(w http.ResponseWriter, r *http.Request) (Session, erro
 		return Session{}, err
 	}
 	if time.Until(value.AccessExpiry) < refreshEarly {
-		if value, err = s.refresh(r, id, value); err != nil {
+		if value, err = s.refresh(r.Context(), id, value, false); err != nil {
 			return Session{}, s.failure(w, r, err)
 		}
 	}
-	return public(value), nil
+	answer := public(value)
+	answer.Credential = func(ctx context.Context, domain, scope string) (string, error) {
+		return s.credential(ctx, id, value, domain, scope)
+	}
+	return answer, nil
 }
 
 // refresh replaces the token pair once, however many requests ask at the same time. Keycloak
-// accepts each refresh token only once, so a second attempt would end the session.
-func (s *service) refresh(r *http.Request, id string, value store.Session) (store.Session, error) {
+// accepts each refresh token only once, so a second attempt would end the session. With force, only
+// a new token pair is good enough.
+func (s *service) refresh(ctx context.Context, id string, value store.Session, force bool) (store.Session, error) {
+	parent := ctx
 	usable := func() bool { return time.Until(value.AccessExpiry) > usableFor }
 	// The new pair must be stored even if this browser request goes away.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*idpTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*idpTimeout)
 	defer cancel()
 	for old := value.AccessToken; ; {
-		release, err := s.Store.Lock(ctx, id, 2*idpTimeout)
+		release, err := s.Store.Lock(ctx, "refresh", id, 2*idpTimeout)
 		if err != nil {
 			return value, err
 		}
 		if release != nil {
 			defer release()
-		} else if usable() {
+		} else if usable() && !force {
 			return value, nil
 		} else {
 			select {
@@ -298,26 +304,29 @@ func (s *service) refresh(r *http.Request, id string, value store.Session) (stor
 		}
 	}
 
-	next, err := s.exchange(ctx, value)
+	next, err := s.renew(ctx, value)
 	var refused *oauth2.RetrieveError
 	switch {
 	case err == nil:
-		return next, s.Store.UpdateSession(ctx, id, next, s.Idle)
+		if err := s.Store.UpdateSession(ctx, id, next, s.Idle); err != nil {
+			return value, err
+		}
+		return next, s.Store.ForgetTokens(ctx, id)
 	case errors.As(err, &refused) && refused.ErrorCode == "invalid_grant":
 		if err := s.Store.DeleteSession(ctx, id); err != nil {
 			return value, err
 		}
 		return value, store.ErrNotFound
-	case usable():
-		logError(r, "refresh failed; the current token is still valid")
+	case usable() && !force:
+		logError(parent, "refresh failed; the current token is still valid")
 		return value, nil
 	default:
-		logError(r, "refresh failed")
+		logError(parent, "refresh failed")
 		return value, httpx.ErrUnavailable
 	}
 }
 
-func (s *service) exchange(ctx context.Context, value store.Session) (store.Session, error) {
+func (s *service) renew(ctx context.Context, value store.Session) (store.Session, error) {
 	ctx, cancel := context.WithTimeout(s.Issuer.Context(ctx), idpTimeout)
 	defer cancel()
 	provider, err := s.Issuer.Provider(ctx)
@@ -355,7 +364,7 @@ func (s *service) Logout(w http.ResponseWriter, r *http.Request) {
 		}
 		if provider.Claims(&endpoints) == nil {
 			if err := s.revoke(ctx, endpoints.Revocation, value.RefreshToken); err != nil {
-				logError(r, "refresh token was not revoked")
+				logError(r.Context(), "refresh token was not revoked")
 			}
 			if strings.HasPrefix(endpoints.EndSession, "https://") {
 				answer["logoutUrl"] = endpoints.EndSession + "?" + url.Values{

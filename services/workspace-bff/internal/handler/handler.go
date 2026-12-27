@@ -37,7 +37,7 @@ func New(c config.Config, sessions session.Service, modules *registry.Registry) 
 	upstreams := map[string]http.Handler{}
 	counts := map[string]*url.URL{}
 	for domain, target := range c.Upstreams {
-		upstreams[domain] = proxy.New(target, c.UpstreamTimeout, transport)
+		upstreams[domain] = proxy.New(domain, target, c.UpstreamTimeout, transport)
 		counts[domain] = target.JoinPath(lists[domain])
 	}
 
@@ -56,7 +56,9 @@ func New(c config.Config, sessions session.Service, modules *registry.Registry) 
 			})
 		})
 		r.Get("/api/workspace/modules", func(w http.ResponseWriter, r *http.Request) {
-			allowed := modules.For(session.From(r.Context()).User.Has)
+			allowed := modules.For(func(id string) bool {
+				return c.Offers(id) && session.From(r.Context()).User.Has(id)
+			})
 			httpx.WriteJSON(w, http.StatusOK, map[string]any{"modules": allowed})
 		})
 		r.Method(http.MethodGet, "/api/workspace/dashboard", dashboard.Dashboard{
@@ -67,6 +69,9 @@ func New(c config.Config, sessions session.Service, modules *registry.Registry) 
 			},
 		})
 		for _, route := range routes {
+			if upstreams[route.domain] == nil {
+				continue // This site does not offer the module.
+			}
 			r.With(middleware.RequireRole(route.domain)).
 				Method(route.method, route.path, upstreams[route.domain])
 		}

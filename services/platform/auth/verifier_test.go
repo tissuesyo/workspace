@@ -15,7 +15,7 @@ import (
 func TestVerifier(t *testing.T) {
 	idp := idptest.New(t)
 	good := idp.Access(time.Minute)
-	v := auth.Verifier{Issuer: idp.Issuer(t), ClientID: idptest.ClientID, Audience: "chat-api"}
+	v := auth.Verifier{Issuer: idp.Issuer(t), Clients: []string{"other-site", idptest.ClientID}, Audience: "chat-api"}
 	check := func(headers ...string) (auth.Principal, bool) {
 		r := httptest.NewRequest("GET", "/", nil)
 		for _, h := range headers {
@@ -61,7 +61,7 @@ func TestVerifier(t *testing.T) {
 
 func TestSigningKeysAreShared(t *testing.T) {
 	idp := idptest.New(t)
-	v := auth.Verifier{Issuer: idp.Issuer(t), ClientID: idptest.ClientID, Audience: "chat-api"}
+	v := auth.Verifier{Issuer: idp.Issuer(t), Clients: []string{"other-site", idptest.ClientID}, Audience: "chat-api"}
 	raw := idp.Sign(t, idp.Access(time.Minute))
 	for range 5 {
 		if _, err := v.Verify(context.Background(), raw); err != nil {
@@ -80,7 +80,7 @@ func TestSigningKeysAreShared(t *testing.T) {
 func TestIssuerFailsClosedUntilAvailable(t *testing.T) {
 	idp := idptest.New(t)
 	issuer, _ := auth.NewIssuer(idp.URL+"/other", idp.Client())
-	v := auth.Verifier{Issuer: issuer, ClientID: idptest.ClientID, Audience: "chat-api"}
+	v := auth.Verifier{Issuer: issuer, Clients: []string{"other-site", idptest.ClientID}, Audience: "chat-api"}
 	if v.Ready(context.Background()) == nil {
 		t.Error("ready without metadata")
 	}

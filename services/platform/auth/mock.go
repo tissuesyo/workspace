@@ -11,11 +11,15 @@ import (
 	"github.com/tissuesyo/workspace/services/platform/fixture"
 )
 
+func persona(subject, name string, roles ...string) Principal {
+	return Principal{Subject: subject, Name: name, Roles: roles, Scopes: AllScopes(roles...)}
+}
+
 // MockUsers are the demo personas from POC_SPEC.md. They are not a login.
 var MockUsers = map[string]Principal{
-	"alice": {fixture.AliceID, "Alice", []string{"chat", "drive", "task"}},
-	"bob":   {fixture.BobID, "Bob", []string{"chat", "task"}},
-	"carol": {fixture.CarolID, "Carol", []string{"drive", "task"}},
+	"alice": persona(fixture.AliceID, "Alice", "chat", "drive", "task"),
+	"bob":   persona(fixture.BobID, "Bob", "chat", "task"),
+	"carol": persona(fixture.CarolID, "Carol", "drive", "task"),
 }
 
 const mockScheme = "Bearer mock."

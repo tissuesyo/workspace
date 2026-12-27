@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tissuesyo/workspace/services/platform/auth"
 	"github.com/tissuesyo/workspace/services/platform/httpx"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/session"
 )
@@ -29,13 +30,17 @@ type Dashboard struct {
 	Timeout time.Duration
 }
 
-func (d Dashboard) count(ctx context.Context, list *url.URL) (int, bool) {
+func (d Dashboard) count(ctx context.Context, domain string, list *url.URL) (int, bool) {
+	credential, err := session.From(ctx).Credential(ctx, domain, auth.Scope(domain, http.MethodGet))
+	if err != nil {
+		return 0, false
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, list.String(), nil)
 	if err != nil {
 		return 0, false
 	}
 	request.Header.Set("Accept", "application/json")
-	request.Header.Set("Authorization", session.From(ctx).Credential)
+	request.Header.Set("Authorization", credential)
 	request.Header.Set(httpx.RequestIDHeader, httpx.RequestID(ctx))
 	response, err := d.Client.Do(request)
 	if err != nil {
@@ -64,7 +69,7 @@ func (d Dashboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		wg.Go(func() {
 			section := Section{Status: "unavailable"}
-			if n, ok := d.count(ctx, list); ok {
+			if n, ok := d.count(ctx, domain, list); ok {
 				section = Section{Status: "ok", Count: &n}
 			} else {
 				slog.Warn("dashboard section unavailable", "requestId", httpx.RequestID(ctx), "domain", domain)

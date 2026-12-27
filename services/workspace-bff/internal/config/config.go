@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -12,11 +14,18 @@ import (
 var Domains = []string{"chat", "drive", "task"}
 
 type Config struct {
-	PublicOrigin     string
-	RegistryFile     string
-	Upstreams        map[string]*url.URL
+	PublicOrigin string
+	RegistryFile string
+	Upstreams    map[string]*url.URL
+	// Modules limits a separate site to some modules. Empty means every module in the registry.
+	Modules          []string
 	UpstreamTimeout  time.Duration
 	DashboardTimeout time.Duration
+}
+
+// Offers reports whether this site shows the module.
+func (c Config) Offers(module string) bool {
+	return len(c.Modules) == 0 || slices.Contains(c.Modules, module)
 }
 
 func origin(raw string) (*url.URL, error) {
@@ -52,9 +61,20 @@ func Load() (Config, error) {
 	if c.RegistryFile == "" {
 		return c, fmt.Errorf("REGISTRY_FILE is required")
 	}
+	if raw := os.Getenv("SITE_MODULES"); raw != "" {
+		c.Modules = strings.Split(raw, ",")
+		for _, module := range c.Modules {
+			if !slices.Contains(Domains, module) {
+				return c, fmt.Errorf("SITE_MODULES has an unknown module")
+			}
+		}
+	}
 	for domain, name := range map[string]string{
 		"chat": "CHAT_API_URL", "drive": "DRIVE_API_URL", "task": "TASK_API_URL",
 	} {
+		if !c.Offers(domain) {
+			continue
+		}
 		u, err := origin(os.Getenv(name))
 		if err != nil {
 			return c, fmt.Errorf("%s %w", name, err)

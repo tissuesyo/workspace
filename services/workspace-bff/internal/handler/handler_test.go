@@ -42,9 +42,15 @@ func (s sessions) Resolve(_ http.ResponseWriter, r *http.Request) (session.Sessi
 
 func (sessions) Ready(context.Context) error { return nil }
 
+func credential(user string) func(context.Context, string, string) (string, error) {
+	return func(_ context.Context, _, scope string) (string, error) {
+		return "Bearer server-side-" + user + "-" + scope, nil
+	}
+}
+
 var people = sessions{people: map[string]session.Session{
-	"alice": {User: auth.Principal{Subject: "a", Name: "Alice", Roles: []string{"chat", "drive", "task"}}, CSRFToken: "csrf-alice", Credential: "Bearer server-side-alice"},
-	"bob":   {User: auth.Principal{Subject: "b", Name: "Bob", Roles: []string{"chat", "task"}}, CSRFToken: "csrf-bob", Credential: "Bearer server-side-bob"},
+	"alice": {User: auth.Principal{Subject: "a", Name: "Alice", Roles: []string{"chat", "drive", "task"}}, CSRFToken: "csrf-alice", Credential: credential("alice")},
+	"bob":   {User: auth.Principal{Subject: "b", Name: "Bob", Roles: []string{"chat", "task"}}, CSRFToken: "csrf-bob", Credential: credential("bob")},
 }}
 
 type upstream struct {
@@ -162,7 +168,7 @@ func TestProxyIsolation(t *testing.T) {
 			t.Fatalf("got %d", w.Code)
 		}
 		got := chat.last.Load()
-		if got.Header.Get("Authorization") != "Bearer server-side-bob" || got.URL.RawQuery != "" {
+		if got.Header.Get("Authorization") != "Bearer server-side-bob-chat.read" || got.URL.RawQuery != "" {
 			t.Fatalf("wrong upstream request: %v %v", got.URL, got.Header)
 		}
 		for name := range got.Header {

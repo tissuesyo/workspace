@@ -50,6 +50,6 @@ func New(publicOrigin string) (Service, error) {
 	if o.Absolute, err = lifetime("SESSION_ABSOLUTE", 8*time.Hour, 12*time.Hour); err != nil {
 		return nil, err
 	}
-	o.Store = store.New(addr, password)
+	o.Store = store.New(addr, password, o.ClientID)
 	return Open(o), nil
 }

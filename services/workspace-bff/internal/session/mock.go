@@ -26,7 +26,8 @@ func (m mock) Resolve(_ http.ResponseWriter, r *http.Request) (Session, error) {
 	if !ok {
 		return Session{}, httpx.ErrAuthRequired
 	}
-	return Session{User: user, CSRFToken: m.csrf[name], Credential: auth.MockCredential(name)}, nil
+	credential := func(context.Context, string, string) (string, error) { return auth.MockCredential(name), nil }
+	return Session{User: user, CSRFToken: m.csrf[name], Credential: credential}, nil
 }
 
 func (m mock) Lookup(w http.ResponseWriter, r *http.Request) (Session, error) { return m.Resolve(w, r) }

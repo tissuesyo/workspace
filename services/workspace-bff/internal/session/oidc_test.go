@@ -38,7 +38,7 @@ func setup(t *testing.T) *world {
 	slog.SetDefault(slog.New(slog.NewTextHandler(w.logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	w.service = Open(Options{
-		Issuer: w.idp.Issuer(t), Store: store.New(w.redis.Addr(), ""), PublicOrigin: origin,
+		Issuer: w.idp.Issuer(t), Store: store.New(w.redis.Addr(), "", "workspace"), PublicOrigin: origin,
 		ClientID: idptest.ClientID, ClientSecret: "test-client-secret", Idle: 30 * time.Minute, Absolute: 8 * time.Hour,
 	})
 	return w
@@ -119,6 +119,15 @@ func (w *world) signIn(accessSeconds int) *http.Cookie {
 
 func (w *world) resolve(c *http.Cookie) (Session, error) {
 	return w.service.Resolve(httptest.NewRecorder(), w.request("/api/me", c))
+}
+
+func (w *world) stored(c *http.Cookie) store.Session {
+	w.t.Helper()
+	value, err := w.service.(*service).Store.ReadSession(w.t.Context(), c.Value, time.Minute)
+	if err != nil {
+		w.t.Error(err)
+	}
+	return value
 }
 
 func (w *world) wantError(err error, want httpx.Error) {
@@ -270,7 +279,8 @@ func TestRefresh(t *testing.T) {
 				if err != nil {
 					t.Errorf("request %d: %v", i, err)
 				}
-				credentials[i] = s.Credential
+				credentials[i] = w.stored(c).AccessToken
+				_ = s
 			})
 		}
 		wg.Wait()
@@ -333,7 +343,7 @@ func TestRefresh(t *testing.T) {
 		_, err := w.resolve(c)
 		w.wantError(err, httpx.ErrAuthRequired)
 		for _, key := range w.redis.Keys() {
-			if strings.HasPrefix(key, "session:") {
+			if strings.Contains(key, "session:") {
 				t.Fatal("the session came back")
 			}
 		}

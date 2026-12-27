@@ -6,7 +6,7 @@ import "testing"
 
 func TestNewFailsWithoutSettings(t *testing.T) {
 	complete := map[string]string{
-		"OIDC_ISSUER": "https://auth.test/realms/workspace", "OIDC_CLIENT_ID": "bff", "OIDC_AUDIENCE": "chat-api",
+		"OIDC_ISSUER": "https://auth.test/realms/workspace", "OIDC_CLIENT_IDS": "bff,site", "OIDC_AUDIENCE": "chat-api",
 	}
 	attempt := func(name, value string) error {
 		for k, v := range complete {

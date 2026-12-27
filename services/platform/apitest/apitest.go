@@ -24,9 +24,9 @@ func (u Users) Authenticate(r *http.Request) (auth.Principal, bool) {
 func (u Users) Ready(context.Context) error { return nil }
 
 var Personas = Users{
-	"alice": {Subject: fixture.AliceID, Name: "Alice", Roles: []string{"chat", "drive", "task"}},
-	"bob":   {Subject: fixture.BobID, Name: "Bob", Roles: []string{"chat", "task"}},
-	"carol": {Subject: fixture.CarolID, Name: "Carol", Roles: []string{"drive", "task"}},
+	"alice": {Subject: fixture.AliceID, Name: "Alice", Roles: []string{"chat", "drive", "task"}, Scopes: auth.AllScopes("chat", "drive", "task")},
+	"bob":   {Subject: fixture.BobID, Name: "Bob", Roles: []string{"chat", "task"}, Scopes: auth.AllScopes("chat", "task")},
+	"carol": {Subject: fixture.CarolID, Name: "Carol", Roles: []string{"drive", "task"}, Scopes: auth.AllScopes("drive", "task")},
 }
 
 type Case struct {

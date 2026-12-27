@@ -12,8 +12,9 @@ import (
 type Session struct {
 	User      auth.Principal
 	CSRFToken string
-	// Credential is the Authorization value for domain APIs. It never leaves the server side.
-	Credential string
+	// Credential returns the Authorization value for one domain API and scope. It never leaves the
+	// server side. Its errors are httpx.Error values.
+	Credential func(ctx context.Context, domain, scope string) (string, error)
 }
 
 // Service returns errors as httpx.Error values: 401 when there is no valid session, and 503 when
