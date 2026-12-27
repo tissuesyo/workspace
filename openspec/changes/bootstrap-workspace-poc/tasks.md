@@ -8,10 +8,10 @@
 - [x] 1.3 Runtime registry/contract, error boundary and independent production build proof (MF-01–05).
 - [x] 1.4 phase-1 verification gate.
 ## 2. BFF
-- [ ] 2.1 Go domain APIs and tests; reuse contract fixtures from packages/contracts.
-- [ ] 2.2 BFF proxy, registry, dashboard, error/timeout handling.
-- [ ] 2.3 Dockerfiles, Nginx routing and frontend API integration; isolated mock development only.
-- [ ] 2.4 API-01–04, MF-06 and phase-2 gate.
+- [x] 2.1 Go domain APIs and tests; reuse contract fixtures from packages/contracts.
+- [x] 2.2 BFF proxy, registry, dashboard, error/timeout handling.
+- [x] 2.3 Dockerfiles, Nginx routing and frontend API integration; isolated mock development only.
+- [x] 2.4 API-01–04, MF-06 and phase-2 gate.
 ## 3. SSO
 - [ ] 3.1 Test Keycloak/Redis/local TLS and realm audiences.
 - [ ] 3.2 OIDC transaction, cookie session, refresh and logout.
