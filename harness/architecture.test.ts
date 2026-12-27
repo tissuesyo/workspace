@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { root } from "./plan.mjs";
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const eslint = new ESLint();
 const REMOTE = "apps/drive-remote/src/features/Example.tsx";
@@ -12,6 +12,9 @@ const lint = async (code: string, filePath = REMOTE) => {
     .filter((m) => m.ruleId === "no-restricted-syntax" || m.ruleId === "no-restricted-imports")
     .map((m) => m.message);
 };
+
+// The first run loads ESLint and TypeScript, which is slow while the gate builds in parallel.
+beforeAll(async () => void (await lint("export {};")), 90_000);
 
 describe("architecture rules reject", () => {
   it.each([
