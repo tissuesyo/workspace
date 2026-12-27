@@ -93,11 +93,19 @@ sequenceDiagram
  B-->>U: HttpOnly cookie and redirect
  U->>B: GET /api/drive/files + cookie
  B->>S: Resolve session and refresh if needed
- B->>D: Bearer token (correct audience)
+ alt No cached token for this API and scope
+  B->>K: Exchange sign-in token (audience, scope)
+  K-->>B: Token for one API and scope
+  B->>S: Cache with the session
+ end
+ B->>D: Bearer token (one audience, one scope)
  D->>D: Validate token + resource access
  D-->>B: Response
  B-->>U: Response without tokens
 ```
+
+## Separate sites
+`https://drive.test` 與 `https://task.test` 模擬獨立網站：使用相同的 Shell、模組與 BFF image，但各有自己的 BFF instance、Keycloak client、cookie 與 Redis key 前綴，只提供一個模組。它們與 Workspace 只共用 Keycloak 登入狀態。以 Compose profile `sites` 啟動。
 
 ## Future Rocket.Chat integration research
 比較 Rocket.Chat extension/embedded integration 與獨立 host routes；檢查其登入 cookie、websocket、CSP、API token/session compatibility、版本與授權條款。不假設可直接替換為 federation remote。後續再討論 domain BFF、GAM、K8S/Ingress、跨服務 tracing。

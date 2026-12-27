@@ -6,13 +6,13 @@
 需要 Node 24、Docker Desktop 與 [mkcert](https://github.com/FiloSottile/mkcert)。執行測試另需 Go 1.27 與 Microsoft Edge。
 
 1. 執行 `mkcert -install`，在 Windows 視窗按「是」。它讓這台電腦信任本機產生的憑證。
-2. 以系統管理員身分在 `C:\Windows\System32\drivers\etc\hosts` 加入 `127.0.0.1 workspace.test auth.test`。
+2. 以系統管理員身分在 `C:\Windows\System32\drivers\etc\hosts` 加入 `127.0.0.1 workspace.test auth.test drive.test task.test`。
 3. 執行 `node tools/setup-local.mjs`。它產生 `infra/.env`（隨機密碼）與 `infra/certs/`，兩者都不會進入 Git。
 
 ## 啟動與停止
 ```bash
 docker compose -f infra/docker-compose.yml up --build --detach --wait
-docker compose -f infra/docker-compose.yml ps                 # 11 個容器都應為 healthy
+docker compose -f infra/docker-compose.yml ps                 # 11 個容器都應為 healthy（含獨立網站為 13 個）
 docker compose -f infra/docker-compose.yml down               # 保留已發布的模組版本
 docker compose -f infra/docker-compose.yml down --volumes     # 全部清除
 ```
@@ -29,11 +29,28 @@ docker compose -f infra/docker-compose.yml down --volumes     # 全部清除
 ## 設定
 | 變數 | 位置 | 說明 |
 |---|---|---|
-| `DEMO_PASSWORD`、`BFF_CLIENT_SECRET`、`REDIS_PASSWORD`、`KEYCLOAK_ADMIN_PASSWORD` | `infra/.env` | 由 `setup-local.mjs` 產生。更換後需 `down` 再 `up` |
+| `DEMO_PASSWORD`、`BFF_CLIENT_SECRET`、`DRIVE_SITE_CLIENT_SECRET`、`TASK_SITE_CLIENT_SECRET`、`REDIS_PASSWORD`、`KEYCLOAK_ADMIN_PASSWORD` | `infra/.env` | 由 `setup-local.mjs` 產生。更換後需 `down` 再 `up` |
 | `WORKSPACE_PORT` | `infra/.env` | 443 被占用時設為 `8443`，其他值無效 |
 | `CHAT_VERSION`、`DRIVE_VERSION`、`TASK_VERSION` | 指令環境變數或 `infra/.env` | 要建立的模組版本，預設 `1.0.0` |
 | `SESSION_IDLE`、`SESSION_ABSOLUTE` | `docker-compose.yml` | 閒置 30 分鐘、最長 8 小時 |
 | `UPSTREAM_TIMEOUT`、`DASHBOARD_TIMEOUT` | BFF 環境變數（選用） | 預設 3 秒、1.5 秒 |
+
+## 獨立網站
+`https://drive.test` 與 `https://task.test` 模擬有自己登入狀態的獨立網站，預設不啟動：
+```bash
+docker compose -f infra/docker-compose.yml --profile sites up --build --detach --wait
+```
+先登入 Workspace，再開啟獨立網站並按「登入」，不需要再輸入密碼。停止時同樣要加上 `--profile sites`。
+
+從舊版升級時，先執行 `node tools/setup-local.mjs` 補上新的設定與憑證，再以 `up --build --force-recreate` 重建容器，Keycloak 才會載入新的 client 與 scope。
+
+若模組容器顯示 `Refusing to start: … is already published with different content`，而原始碼並未變更，代表該版本是由 v1.5 以前的建置發布的，當時 manifest 的順序不固定。確認 volume 內只有可重新建置的版本後，移除該模組的容器與 `workspace_<模組>-releases` volume，再重新啟動。
+
+## 量測效能
+```bash
+corepack pnpm measure my-label           # 約 2 分鐘，包含啟動容器
+```
+結果寫入 `docs/verification/evidence/performance-my-label.json`。有錯誤或樣本不足時指令會失敗。量測時請勿執行其他耗用 CPU 的工作；不同次的結果可能相差很大，比較兩個版本時應交替執行數次。
 
 ## 發布與還原模組版本
 版本目錄發布後不可修改，內容不同就要用新版本號。以 Drive 1.0.1 為例（PowerShell）：
@@ -50,7 +67,7 @@ node tools/module.mjs use drive 1.0.0
 之後的 `up` 也要保留 `DRIVE_VERSION`，否則容器會換回 1.0.0 的 image；已發布的 1.0.1 仍在 volume 中，不受影響。`infra/registry/registry.json` 的變更應提交到 Git。
 
 ## 加入新模組
-以不需要 API 的行事曆為例。需要後端 API 的模組，另外要更新 SDK 的路徑清單與 BFF 路由。
+以不需要 API 的行事曆為例。需要後端 API 的模組，另外要更新 SDK 的路徑清單、BFF 路由，並在 Keycloak 加入 `{模組}-api` client 與 `{模組}.read`、`{模組}.write` scope。
 ```powershell
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.calendar.yml up --build --detach --no-deps --wait calendar-static
 Add-Content infra/nginx/routes/modules.map "~^/modules/calendar/ calendar-static:8080;"
@@ -98,6 +115,7 @@ corepack pnpm test:compose delivery      # 只測發布、還原、新模組與�
 - 測試用 Keycloak、單一節點、記憶體資料。不可用於正式環境，也不可放入公司資料。
 - 更新模組容器時，該模組會中斷幾秒，其他模組不受影響。
 - 登出後，已發出的 access token 最多仍有效 5 分鐘，但它只存在伺服器端。
+- 在一個網站登出後，其他網站最慢約 5 分鐘內才會失效。
 - 遠端模組與 Shell 在同一頁執行，不是安全隔離。只能發布經過審查的模組。
 - Redis 內容未加密，內部服務之間使用 HTTP。
 - 只在 Microsoft Edge 測試。
@@ -105,4 +123,4 @@ corepack pnpm test:compose delivery      # 只測發布、還原、新模組與�
 ## 正式環境前的研究
 - Rocket.Chat 取代模擬聊天；與既有帳號管理（GAM）整合。
 - Kubernetes 與 Argo CD 部署；SPIFFE/SPIRE 或其他服務間 mTLS。
-- 每個 API 專用的 token、Keycloak backchannel logout、密鑰輪替、SBOM 與弱點掃描、高可用。
+- Keycloak backchannel logout、Redis 內容加密、密鑰輪替、SBOM 與弱點掃描、高可用。

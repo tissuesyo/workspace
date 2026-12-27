@@ -1,5 +1,5 @@
-# Workspace POC Starter Kit v1.5
-文件日期：2026-12-27 ｜ 狀態：POC 已完成並由使用者同意結案
+# Workspace POC Starter Kit v1.6
+文件日期：2026-12-27 ｜ 狀態：Phase 5 已實作：每個 API 專用 token、獨立網站 SSO 與效能量測
 
 目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 
@@ -19,7 +19,7 @@ corepack pnpm release:local   # 內容變更但版本相同時會拒絕；示範
 corepack pnpm start:local     # http://127.0.0.1:8088
 corepack pnpm gate            # 完整驗收
 ```
-以容器執行（真實 Keycloak 登入）。第一次需要安裝 [mkcert](https://github.com/FiloSottile/mkcert)、執行 `mkcert -install`，並在 hosts 檔加入 `127.0.0.1 workspace.test auth.test`：
+以容器執行（真實 Keycloak 登入）。第一次需要安裝 [mkcert](https://github.com/FiloSottile/mkcert)、執行 `mkcert -install`，並在 hosts 檔加入 `127.0.0.1 workspace.test auth.test drive.test task.test`：
 ```bash
 node tools/setup-local.mjs    # 產生 infra/.env 與 HTTPS 憑證，不會進入 Git
 docker compose -f infra/docker-compose.yml up --build --detach --wait

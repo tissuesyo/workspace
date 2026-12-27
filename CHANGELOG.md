@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6 — 2026-12-28
+- 完成 Phase 5：每個 API 專用的 token 與 scope、獨立網站 SSO、延遲與 Keycloak 負載量測。詳見 docs/adr/0006-phase-5-decisions.md 與 docs/verification/sso-comparison.md。
+- 修正：BFF 與 domain API 每次驗證 token 都會重新下載簽章金鑰，改為共用。
+- 修正：相同原始碼重新建置模組時，manifest 的順序可能不同，造成容器拒絕啟動。
+- 升級時需重新執行 `node tools/setup-local.mjs`（新增兩個 secret 與憑證網域），並重建 Keycloak 容器。
+
 ## v1.5 — 2026-12-28
 - 完成 Phase 4：容器內的模組版本發布與還原、行事曆範例模組、服務中斷測試與操作手冊。詳見 docs/adr/0005-phase-4-decisions.md 與 docs/RUNBOOK.md。
 - 使用者同意結案。OpenSpec change 已 archive，正式規格在 openspec/specs/。

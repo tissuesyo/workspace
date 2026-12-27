@@ -13,6 +13,31 @@ const shared = {
   "react-router": singleton("^8.5.0"),
 };
 
+/**
+ * The federation plugin lists shared packages in the order in which it finished them, so the
+ * same source could give a different manifest. A published version must not change (publish.sh).
+ */
+export function stableManifest(source) {
+  const manifest = JSON.parse(source);
+  const key = ({ name }) => `${name.includes("/") ? 1 : 0}${name}`;
+  manifest.shared.sort((a, b) => (key(a) < key(b) ? -1 : 1));
+  return JSON.stringify(manifest, null, /^\{\r?\n( +)/.exec(source)?.[1]);
+}
+const reproducible = {
+  name: "workspace:stable-manifest",
+  enforce: "post",
+  generateBundle: {
+    order: "post",
+    handler(_, bundle) {
+      for (const name of ["mf-manifest.json", "mf-stats.json"]) {
+        const file = bundle[name];
+        if (!file) this.error(`${name} is missing, so its order cannot be fixed`);
+        file.source = stableManifest(String(file.source));
+      }
+    },
+  },
+};
+
 const build = { target: "es2023", sourcemap: false, modulePreload: false };
 
 export const hostConfig = () =>
@@ -49,6 +74,7 @@ export const remoteConfig = ({ id, version }) => {
         shared,
         dts: false,
       }),
+      reproducible,
     ],
     build,
   });
