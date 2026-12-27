@@ -22,5 +22,15 @@
   "workspace-shell: Deep link": ["MF-04"],
   "workspace-shell: Change settings": ["MF-05"],
   "workspace-shell: Create task": ["UX-01"],
-  "workspace-shell: Invalid input": ["UX-02"]
+  "workspace-shell: Invalid input": ["UX-02"],
+  "workspace-auth: Exchange for one API": ["AUTH-13"],
+  "workspace-auth: Token used at another API": ["AUTH-14"],
+  "workspace-auth: Exchange not allowed": ["AUTH-15"],
+  "workspace-auth: Cache isolation and cleanup": ["AUTH-16"],
+  "workspace-auth: Exchange unavailable": ["OPS-05"],
+  "workspace-auth: Open a separate site": ["AUTH-17"],
+  "workspace-auth: Separate sessions": ["AUTH-18"],
+  "workspace-auth: Sign out of one site": ["AUTH-19"],
+  "performance-evidence: Measure the cost of the BFF and token exchange": ["OPS-04"],
+  "performance-evidence: Incomplete measurement": ["OPS-04"]
 }

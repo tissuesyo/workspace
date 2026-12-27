@@ -31,9 +31,18 @@ All tests are planned, not executed. Pass requires evidence from actual built ar
 | AUTH-10 | 3 | wrong iss/aud/signature/expired token/ID token | 401 from resource server | integration |
 | AUTH-11 | 3 | valid user accesses another's resource | 404; no data disclosure | integration |
 | AUTH-12 | 3 | forged redirect returnTo, route traversal | rejects external/malformed targets | integration |
+| AUTH-13 | 5 | read and change data through the BFF | each API gets only its own audience and the scope of the action; expiry not extended | real IdP integration |
+| AUTH-14 | 5 | real token sent to another API; read token used for a change | 401 / 403; data unchanged | real IdP integration |
+| AUTH-15 | 5 | exchange for unassigned audience/scope, missing role, foreign client | no usable token; no fallback | real IdP integration |
+| AUTH-16 | 5 | two users and APIs in parallel, then sign-out | cached tokens never mixed; deleted at sign-out | integration |
+| AUTH-17 | 5 | signed in to Workspace, open Drive and Task sites | no password prompt; own client and session | real IdP E2E |
+| AUTH-18 | 5 | cookie of one site sent to another; Drive site asks for Task token | 401; exchange rejected | real IdP integration |
+| AUTH-19 | 5 | sign out of one site | session ends at once; other sites end within access token lifetime; time recorded | real IdP E2E |
 | OPS-01 | 4 | clean Compose launch | healthy services, usable login, no real secrets | smoke |
 | OPS-02 | 4 | Redis outage with protected API | fail closed, bounded error; no auth bypass | integration |
 | OPS-03 | 4 | real IdP unavailable when refresh needed | no expired token forwarded, controlled failure | integration |
+| OPS-04 | 5 | measure relay, cached and uncached exchange, sign-in | complete report without errors; no speed threshold | measurement |
+| OPS-05 | 5 | real IdP unavailable when exchange needed | bounded 503; domain API not called | integration |
 
 ## Demo flow (約 10–15 min)
 1. 啟動 clean Compose；顯示 health 與 Shell 首頁。
