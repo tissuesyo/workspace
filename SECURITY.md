@@ -19,7 +19,7 @@ Each API validates signature/JWKS, iss, aud for itself, exp/nbf, an approved cli
 
 Exchanged tokens are cached on the server per session, audience and scope, never outlive the sign-in token, and are deleted on refresh and logout. A refused exchange triggers one refresh, which tells an ended Keycloak session (401) from a missing permission (403). When Keycloak does not answer, the API is not called (503). BFF additionally enforces module access and fixed endpoint permissions.
 
-Separate sites (drive.test, task.test) use their own confidential client, BFF, cookie host and Redis key prefix, and can exchange only for their own module. They share only the Keycloak sign-in. Signing out of one site ends the others at their next refresh, at most one access token lifetime later; immediate sign-out needs backchannel logout.
+Separate sites (drive.test, task.test) use their own confidential client, BFF, cookie host and Redis key prefix, and can exchange only for their own module. They share only the Keycloak sign-in. Signing out of one site ends the others at their next refresh, at most one access token lifetime later; immediate sign-out needs backchannel logout. This requires that the user confirms the Keycloak sign-out page. A user who leaves that page has signed out of one site only: the Keycloak session, and therefore the other sites, stay signed in.
 
 ## Request protection
 - Mutating request POST/PATCH/DELETE requires synchronizer CSRF token bound to session, header X-CSRF-Token, plus exact Origin allowlist (trusted workspace origin); reject missing token/invalid Origin; no mutation via GET. OAuth callback uses state+transaction, not mutation CSRF header.

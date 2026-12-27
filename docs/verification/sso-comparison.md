@@ -8,7 +8,7 @@
 | Session | 每個網站一個 cookie 與一筆 Redis 資料，不能互用 | 一個 cookie 與一筆 Redis 資料 |
 | Token 位置 | 只在各網站的 BFF 與 Redis | 只在 Workspace BFF 與 Redis |
 | Token 權限 | client 只能換取自己模組的 token | 可換取三個 API 的 token，每張仍限一個 API 與一種動作 |
-| 登出 | 登出的網站立即失效；其他網站在下一次更新 token 時失效，最慢一個 access token 期限（預設 5 分鐘） | 所有模組立即失效 |
+| 登出 | 登出的網站立即失效；其他網站在下一次更新 token 時失效，最慢一個 access token 期限（預設 5 分鐘，實測 267 秒）。若沒有在 Keycloak 頁面確認登出，其他網站會保持登入（實測 330 秒後仍有效） | 所有模組立即失效 |
 | 一個 BFF 停止時 | 只影響該網站 | 影響所有模組（本 POC 只有一個 instance） |
 | 每增加一個網站或模組 | Keycloak client、secret、BFF、網域與憑證 | registry 設定；有新 API 時再加 scope 與 BFF 路由 |
 
