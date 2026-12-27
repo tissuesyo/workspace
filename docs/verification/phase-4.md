@@ -32,4 +32,4 @@
 
 ## 結案
 
-Archive 時調整了規格檢查與追溯的讀取位置，之後重新執行完整 gate；`evidence/phase-4.json` 是這次的結果，因此 commit 與上方的實作 commit 不同。
+Archive 時調整了規格檢查與追溯的讀取位置，之後重新執行完整 gate；`evidence/phase-4.json` 是這次的結果（commit `ae73032`）。重跑時，一項架構規則測試曾因 ESLint 啟動過慢而逾時；已將啟動移到計時之外，檢查內容不變，再次執行後全部通過。
