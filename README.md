@@ -1,5 +1,5 @@
-# Workspace POC Starter Kit v1.4
-文件日期：2026-12-27 ｜ 狀態：Phase 3 登入已實作
+# Workspace POC Starter Kit v1.5
+文件日期：2026-12-27 ｜ 狀態：Phase 4 已實作
 
 目標：以 React 19、TypeScript、Vite、shadcn/ui、Go BFF、Keycloak 驗證企業 Workspace 的 Micro Frontend、集中認證與獨立部署。各階段完成狀態見 docs/verification/。
 
@@ -46,6 +46,7 @@ docker compose -f infra/docker-compose.yml down
 | API_CONTRACT.md | API 契約、錯誤碼 |
 | TEST_PLAN.md | 測試矩陣及 demo 劇本 |
 | docs/adr/ | 設計決策與替代方案 |
+| docs/RUNBOOK.md | 啟動、發布與還原、加入模組、疑難排解 |
 | infra/ | Nginx、Compose 與模組 registry |
 | harness/ | 驗收指令、架構規則測試、規格與測試的追溯表 |
 | docs/verification/ | 各階段報告與自動產生的證據 |

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.5 — 2026-12-28
+- 完成 Phase 4：容器內的模組版本發布與還原、行事曆範例模組、服務中斷測試與操作手冊。詳見 docs/adr/0005-phase-4-decisions.md 與 docs/RUNBOOK.md。
+
 ## v1.4 — 2026-12-27
 - 完成 Phase 3：Keycloak 登入、Redis session、token refresh、登出、domain API 驗證與本機 HTTPS。詳見 docs/adr/0004-phase-3-decisions.md。
 - Compose 移除模擬登入，改用測試 Keycloak。
