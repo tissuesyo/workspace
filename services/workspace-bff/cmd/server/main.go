@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 
 	"github.com/tissuesyo/workspace/services/platform/httpx"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/config"
@@ -12,7 +13,7 @@ import (
 
 func main() {
 	httpx.Main("workspace-bff", func() (http.Handler, error) {
-		sessions, err := session.New()
+		sessions, err := session.New(os.Getenv("PUBLIC_ORIGIN"))
 		if err != nil {
 			return nil, err
 		}

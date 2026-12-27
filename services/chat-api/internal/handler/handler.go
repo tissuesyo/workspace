@@ -13,7 +13,7 @@ import (
 )
 
 func New(a auth.Authenticator, s *store.Store) http.Handler {
-	router := httpx.NewRouter(true)
+	router := httpx.NewRouter(true, a.Ready)
 	router.Route("/api/chat/messages", func(r chi.Router) {
 		r.Use(auth.Require(a, "chat"))
 		r.Get("/", func(w http.ResponseWriter, _ *http.Request) {

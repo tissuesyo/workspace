@@ -49,7 +49,7 @@ describe("architecture rules reject", () => {
   });
 });
 
-it("enables mock authentication only in the mock Compose file", () => {
+it("never enables mock authentication in a container", () => {
   const files = globSync(["infra/**/*", "**/Dockerfile"], {
     cwd: root,
     exclude: (path) => String(path).includes("node_modules"),
@@ -61,7 +61,7 @@ it("enables mock authentication only in the mock Compose file", () => {
     )
     .map((entry) => entry.name);
   expect(files.length).toBeGreaterThan(9);
-  expect(mock).toEqual(["docker-compose.mock.yml"]);
+  expect(mock).toEqual([]);
 });
 
 it("allows normal remote code", async () => {

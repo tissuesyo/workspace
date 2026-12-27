@@ -1,7 +1,0 @@
-# DEVELOPMENT ONLY: demo personas without sign-in. Mock images have their own names, so they can
-# never be mistaken for the images of docker-compose.yml.
-services:
-  workspace-bff: { image: workspace-mock/bff, build: { args: { GO_TAGS: mockauth } } }
-  chat-api: { image: workspace-mock/chat-api, build: { args: { GO_TAGS: mockauth } } }
-  drive-api: { image: workspace-mock/drive-api, build: { args: { GO_TAGS: mockauth } } }
-  task-api: { image: workspace-mock/task-api, build: { args: { GO_TAGS: mockauth } } }

@@ -1,23 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { spawnSync } from "node:child_process";
 import { SECURITY_HEADERS } from "../../tools/local-edge/stack.mjs";
-
-const project = "workspace-test";
-const docker = (...args: string[]) => {
-  const result = spawnSync("docker", args, { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr);
-  return result.stdout.trim();
-};
-const name = (service: string) => `${project}-${service}-1`;
-const stop = (service: string) => docker("stop", "--time", "2", name(service));
-const start = async (service: string) => {
-  docker("start", name(service));
-  await expect
-    .poll(() => docker("inspect", "-f", "{{.State.Health.Status}}", name(service)), {
-      timeout: 30_000,
-    })
-    .toBe("healthy");
-};
+import { AUTH, docker, mutation, nav, project, signIn, start, stop, title } from "./helpers.ts";
 
 test("MF-01 API-01 runs every module through the real Nginx, BFF and APIs", async ({ page }) => {
   const problems: string[] = [];
@@ -25,16 +8,15 @@ test("MF-01 API-01 runs every module through the real Nginx, BFF and APIs", asyn
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  await page.goto("/");
+  await signIn(page, "alice");
+  // The first /api/me answers 401 before sign-in, and the browser logs it.
+  problems.length = 0;
   for (const module of ["聊天", "雲端硬碟", "任務"]) {
-    await page.getByRole("navigation").getByRole("link", { name: module }).click();
-    await expect(page.getByRole("heading", { level: 1, name: module, exact: true })).toBeVisible();
+    await nav(page, module).click();
+    await expect(title(page, module)).toBeVisible();
   }
-  const { csrfToken } = (await (await page.request.get("/api/me")).json()) as {
-    csrfToken: string;
-  };
   const created = await page.request.post("/api/task/tasks", {
-    headers: { "X-CSRF-Token": csrfToken, Origin: new URL(page.url()).origin },
+    headers: await mutation(page.request),
     data: { title: "容器測試" },
   });
   expect(created.status()).toBe(201);
@@ -74,20 +56,23 @@ test("edge sends the security headers, correct caching and real 404s", async ({ 
 });
 
 test("MF-03 a stopped module server leaves the other modules working", async ({ page }) => {
+  await signIn(page, "alice");
   stop("drive-static");
   try {
     await page.goto("/drive");
     await expect(page.getByRole("alert")).toBeVisible();
-    await page.getByRole("navigation").getByRole("link", { name: "聊天" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "聊天" })).toBeVisible();
+    await nav(page, "聊天").click();
+    await expect(title(page, "聊天")).toBeVisible();
   } finally {
     await start("drive-static");
   }
 });
 
 test("API-02 API-03 a stopped API gives a bounded error and a partial dashboard", async ({
-  request,
+  page,
 }) => {
+  await signIn(page, "alice");
+  const { request } = page;
   stop("task-api");
   try {
     const response = await request.get("/api/task/tasks", { timeout: 6_000 });
@@ -131,7 +116,7 @@ test("containers are locked down, and only the edge is published on this compute
       PortBindings: Record<string, { HostIp: string }[]>;
     };
   }[];
-  expect(containers).toHaveLength(9);
+  expect(containers).toHaveLength(11);
   for (const { Name, Config, HostConfig } of containers) {
     expect(Config.User, Name).not.toMatch(/^(|0|root)(:|$)/);
     expect(HostConfig.ReadonlyRootfs, Name).toBe(true);
@@ -139,5 +124,20 @@ test("containers are locked down, and only the edge is published on this compute
     const bindings = Object.values(HostConfig.PortBindings).flat();
     if (Name.includes("edge")) expect(bindings.map((b) => b.HostIp)).toEqual(["127.0.0.1"]);
     else expect(bindings, Name).toEqual([]);
+  }
+});
+
+test("only the sign-in pages of Keycloak are public", async ({ request }) => {
+  const metadata = await request.get(`${AUTH}/realms/workspace/.well-known/openid-configuration`);
+  expect(((await metadata.json()) as { issuer: string }).issuer).toBe(`${AUTH}/realms/workspace`);
+  for (const path of [
+    "/",
+    "/admin/",
+    "/admin/master/console/",
+    "/realms/master",
+    "/health",
+    "/metrics",
+  ]) {
+    expect((await request.get(AUTH + path, { maxRedirects: 0 })).status(), path).toBe(404);
   }
 });

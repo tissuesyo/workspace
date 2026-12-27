@@ -7,5 +7,5 @@ export default {
   outputDir: "../../.artifacts/compose-results",
   workers: 1,
   fullyParallel: false,
-  use: { ...base.use, baseURL: `http://127.0.0.1:${process.env.WORKSPACE_PORT}` },
+  use: { ...base.use, baseURL: `https://workspace.test:${process.env.WORKSPACE_PORT}` },
 };

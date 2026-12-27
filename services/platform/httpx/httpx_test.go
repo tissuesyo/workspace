@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -43,7 +44,7 @@ func TestErrorsAndLogsHideDetails(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	defer slog.SetDefault(previous)
 
-	router := NewRouter(false)
+	router := NewRouter(false, func(context.Context) error { return errors.New("down") })
 	router.Get("/fail/{id}", func(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, r, errors.New("dial 10.0.0.5: refused"))
 	})
@@ -68,6 +69,11 @@ func TestErrorsAndLogsHideDetails(t *testing.T) {
 		if id == "" || id == "chosen-by-client" || id != body.Error.RequestID {
 			t.Fatalf("%s: bad request ID %q / %q", path, id, body.Error.RequestID)
 		}
+	}
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if w.Code != http.StatusServiceUnavailable {
+		t.Errorf("not ready must be 503, got %d", w.Code)
 	}
 	for _, private := range []string{"private-id", "private-query", "private-token", "secret-in-panic", "chosen-by-client"} {
 		if strings.Contains(logs.String(), private) {

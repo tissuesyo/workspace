@@ -32,7 +32,7 @@ var lists = map[string]string{
 	"chat": "/api/chat/messages", "drive": "/api/drive/files", "task": "/api/task/tasks",
 }
 
-func New(c config.Config, sessions session.Resolver, modules *registry.Registry) http.Handler {
+func New(c config.Config, sessions session.Service, modules *registry.Registry) http.Handler {
 	transport := proxy.Transport()
 	upstreams := map[string]http.Handler{}
 	counts := map[string]*url.URL{}
@@ -41,9 +41,13 @@ func New(c config.Config, sessions session.Resolver, modules *registry.Registry)
 		counts[domain] = target.JoinPath(lists[domain])
 	}
 
-	router := httpx.NewRouter(false)
+	router := httpx.NewRouter(false, sessions.Ready)
+	router.Get("/auth/login", sessions.Login)
+	router.Get("/auth/callback", sessions.Callback)
+	router.With(middleware.RequireSession(sessions.Lookup), middleware.ProtectMutations(c.PublicOrigin)).
+		Post("/auth/logout", sessions.Logout)
 	router.Group(func(r chi.Router) {
-		r.Use(middleware.RequireSession(sessions), middleware.ProtectMutations(c.PublicOrigin))
+		r.Use(middleware.RequireSession(sessions.Resolve), middleware.ProtectMutations(c.PublicOrigin))
 		r.Get("/api/me", func(w http.ResponseWriter, r *http.Request) {
 			s := session.From(r.Context())
 			httpx.WriteJSON(w, http.StatusOK, map[string]any{

@@ -24,11 +24,12 @@ export interface ApiClientOptions {
   /** Read at call time. The token stays in memory only. */
   getCsrfToken: () => string | null;
   fetch?: typeof fetch;
+  /** Called when the session has ended, so that the Shell can offer sign-in. */
+  onSignedOut?: () => void;
 }
 
-export function createApiClient({ getCsrfToken, fetch: doFetch }: ApiClientOptions): WorkspaceApi {
-  const send = async (method: string, path: string, body?: unknown, signal?: AbortSignal) => {
-    if (!ALLOWED_PATH.test(path)) throw new Error("API path is not allowed");
+function createSend({ getCsrfToken, fetch: doFetch, onSignedOut }: ApiClientOptions) {
+  return async (method: string, path: string, body?: unknown, signal?: AbortSignal) => {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (method !== "GET") {
@@ -47,6 +48,7 @@ export function createApiClient({ getCsrfToken, fetch: doFetch }: ApiClientOptio
       const payload = (await response.json().catch(() => null)) as {
         error?: { code?: string; message?: string; requestId?: string };
       } | null;
+      if (response.status === 401) onSignedOut?.();
       throw new ApiError(
         response.status,
         payload?.error?.code ?? "UNKNOWN",
@@ -55,6 +57,14 @@ export function createApiClient({ getCsrfToken, fetch: doFetch }: ApiClientOptio
       );
     }
     return response;
+  };
+}
+
+export function createApiClient(options: ApiClientOptions): WorkspaceApi {
+  const request = createSend(options);
+  const send: typeof request = async (method, path, body, signal) => {
+    if (!ALLOWED_PATH.test(path)) throw new Error("API path is not allowed");
+    return request(method, path, body, signal);
   };
   const json = async <T>(response: Promise<Response>) => (await (await response).json()) as T;
 
@@ -65,5 +75,20 @@ export function createApiClient({ getCsrfToken, fetch: doFetch }: ApiClientOptio
     delete: async (path, signal) => {
       await send("DELETE", path, undefined, signal);
     },
+  };
+}
+
+/** For the Shell only. Returns the identity provider's sign-out page, or null when there is none. */
+export function createSignOut(options: ApiClientOptions) {
+  const request = createSend(options);
+  return async (): Promise<string | null> => {
+    const response = await request("POST", "/auth/logout");
+    const { logoutUrl } = (await response.json()) as { logoutUrl: string | null };
+    if (logoutUrl === null) return null;
+    const url = new URL(logoutUrl);
+    const approved =
+      url.protocol === "https:" && url.pathname.endsWith("/protocol/openid-connect/logout");
+    if (!approved) throw new Error("Sign-out address is not approved");
+    return url.href;
   };
 }

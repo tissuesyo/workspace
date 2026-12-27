@@ -1,12 +1,11 @@
-# Build context: services/. GO_TAGS is empty for every real image.
+# Build context: services/
 FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY platform platform
 COPY workspace-bff workspace-bff
 WORKDIR /src/workspace-bff
-ARG GO_TAGS=
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-  CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -tags="$GO_TAGS" -o /server ./cmd/server
+  CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./cmd/server
 
 FROM scratch
 COPY --from=build /server /server

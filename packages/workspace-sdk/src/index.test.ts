@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createApiClient, isApiError } from "./index.ts";
+import { createApiClient, isApiError, createSignOut } from "./index.ts";
 
 const setup = (response: () => Response) => {
   const fetchMock = vi.fn<typeof fetch>(async () => response());
@@ -47,5 +47,27 @@ describe("createApiClient", () => {
     await expect(bad.api.get("/api/me")).rejects.toMatchObject({ status: 502, code: "UNKNOWN" });
     const ok = setup(() => new Response(null, { status: 204 }));
     await expect(ok.api.delete("/api/drive/files/f1")).resolves.toBeUndefined();
+  });
+});
+
+describe("sign-out", () => {
+  const attempt = (logoutUrl: string | null) => {
+    const doFetch = vi.fn<typeof fetch>(async () => Response.json({ logoutUrl }));
+    return { doFetch, signOut: createSignOut({ getCsrfToken: () => "csrf", fetch: doFetch }) };
+  };
+  it("sends the CSRF token and returns the approved address", async () => {
+    const url = "https://auth.test/realms/workspace/protocol/openid-connect/logout?client_id=x";
+    const { doFetch, signOut } = attempt(url);
+    await expect(signOut()).resolves.toBe(url);
+    expect(doFetch.mock.calls[0]![0]).toBe("/auth/logout");
+    expect(doFetch.mock.calls[0]![1]!.headers).toMatchObject({ "X-CSRF-Token": "csrf" });
+    await expect(attempt(null).signOut()).resolves.toBeNull();
+  });
+  it.each([
+    "http://auth.test/protocol/openid-connect/logout",
+    "https://evil.example/",
+    "javascript:0",
+  ])("refuses %s", async (url) => {
+    await expect(attempt(url).signOut()).rejects.toThrow();
   });
 });

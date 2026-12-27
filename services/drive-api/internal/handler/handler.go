@@ -15,7 +15,7 @@ import (
 const maxSize = 10_485_760
 
 func New(a auth.Authenticator, s *store.Store) http.Handler {
-	router := httpx.NewRouter(true)
+	router := httpx.NewRouter(true, a.Ready)
 	router.Route("/api/drive/files", func(r chi.Router) {
 		r.Use(auth.Require(a, "drive"))
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {

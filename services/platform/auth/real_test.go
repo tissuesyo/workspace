@@ -4,8 +4,29 @@ package auth
 
 import "testing"
 
-func TestNormalBuildHasNoAuthenticator(t *testing.T) {
-	if a, err := New(); err == nil || a != nil {
-		t.Fatal("a normal build must refuse to start without real authentication")
+func TestNewFailsWithoutSettings(t *testing.T) {
+	complete := map[string]string{
+		"OIDC_ISSUER": "https://auth.test/realms/workspace", "OIDC_CLIENT_ID": "bff", "OIDC_AUDIENCE": "chat-api",
+	}
+	attempt := func(name, value string) error {
+		for k, v := range complete {
+			t.Setenv(k, v)
+		}
+		if name != "" {
+			t.Setenv(name, value)
+		}
+		_, err := New()
+		return err
+	}
+	if err := attempt("", ""); err != nil {
+		t.Fatal(err)
+	}
+	for name := range complete {
+		if attempt(name, "") == nil {
+			t.Errorf("started without %s", name)
+		}
+	}
+	if attempt("OIDC_ISSUER", "http://auth.test/realms/workspace") == nil {
+		t.Error("started with an issuer without TLS")
 	}
 }

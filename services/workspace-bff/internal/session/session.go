@@ -1,5 +1,5 @@
-// Package session resolves the browser session. Like platform/auth, the normal build refuses to
-// start until Phase 3 adds Keycloak and Redis; the mock needs the "mockauth" build tag.
+// Package session signs users in and resolves the browser session. The normal build uses Keycloak
+// and Redis and refuses to start without them; the mock needs the "mockauth" build tag.
 package session
 
 import (
@@ -16,9 +16,17 @@ type Session struct {
 	Credential string
 }
 
-// Resolver returns the session of a request, or false when there is none.
-type Resolver interface {
-	Resolve(r *http.Request) (Session, bool)
+// Service returns errors as httpx.Error values: 401 when there is no valid session, and 503 when
+// that cannot be decided because Redis or Keycloak is down.
+type Service interface {
+	// Resolve returns a session whose credential can be used now.
+	Resolve(w http.ResponseWriter, r *http.Request) (Session, error)
+	// Lookup is Resolve without a refresh, so that sign-out works when Keycloak is down.
+	Lookup(w http.ResponseWriter, r *http.Request) (Session, error)
+	Login(w http.ResponseWriter, r *http.Request)
+	Callback(w http.ResponseWriter, r *http.Request)
+	Logout(w http.ResponseWriter, r *http.Request)
+	Ready(ctx context.Context) error
 }
 
 type key struct{}

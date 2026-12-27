@@ -1,7 +1,7 @@
 // Package auth identifies the caller of a domain API.
 //
-// New has two implementations. The normal build has no authenticator until Phase 3 and refuses to
-// start. The mock exists only in binaries built with the "mockauth" tag, so no setting can enable
+// New has two implementations. The normal build validates access tokens and refuses to start
+// without its settings. The mock exists only in binaries built with the "mockauth" tag, so no setting can enable
 // it in a normal binary.
 package auth
 
@@ -24,6 +24,8 @@ func (p Principal) Has(role string) bool { return slices.Contains(p.Roles, role)
 // Authenticator returns the caller, or false when the request has no valid credential.
 type Authenticator interface {
 	Authenticate(r *http.Request) (Principal, bool)
+	// Ready reports whether tokens can be checked.
+	Ready(ctx context.Context) error
 }
 
 type principalKey struct{}

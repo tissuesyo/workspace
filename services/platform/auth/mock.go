@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -32,6 +33,8 @@ func (mock) Authenticate(r *http.Request) (Principal, bool) {
 	principal, ok := MockUsers[user]
 	return principal, ok
 }
+
+func (mock) Ready(context.Context) error { return nil }
 
 func New() (Authenticator, error) {
 	slog.Warn("MOCK AUTHENTICATION: development build, not for deployment")

@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
   Browser["Browser: Shell / Chat / Drive / Task"]
-  Edge["Nginx HTTPS: workspace.localhost"]
+  Edge["Nginx HTTPS: workspace.test"]
   Shell["Shell static assets"]
   Chat["Chat Remote assets"]
   Drive["Drive Remote assets"]
@@ -66,7 +66,7 @@ BFF 將 auth/session/proxy/registry 分開。不同 Go module 可獨立 build/te
 | /auth/*、/api/* | BFF |
 | Keycloak login origin | Keycloak ingress |
 
-建議本機 https://workspace.localhost 與 https://auth.localhost（可改可解析的測試 hostname）使用可信任的本機 CA，不以關閉 TLS 驗證取代 HTTPS。Issuer 在瀏覽器與 container 都能解析且完全一致；若反向代理/容器 DNS 不可達先解決 hostname，不跳過 issuer 驗證。內部 service/Redis 不公開至 host；dev 輔助 port 必須明確隔離。Compose 定義 healthcheck 與啟動順序。
+建議本機 https://workspace.test 與 https://auth.test（可改可解析的測試 hostname）使用可信任的本機 CA，不以關閉 TLS 驗證取代 HTTPS。Issuer 在瀏覽器與 container 都能解析且完全一致；若反向代理/容器 DNS 不可達先解決 hostname，不跳過 issuer 驗證。內部 service/Redis 不公開至 host；dev 輔助 port 必須明確隔離。Compose 定義 healthcheck 與啟動順序。
 
 ## Runtime loading
 Shell 取得 /api/me 與 /api/workspace/modules → Registry 檢查角色與相容 contract version → 驗證同源、已批准 entry → 官方 runtime dynamic register/load → 顯示 Suspense/Error Boundary。

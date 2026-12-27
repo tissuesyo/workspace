@@ -36,7 +36,7 @@
 - 架構邊界在 `eslint.config.js`，訊息會說明正確做法。新增例外需 ADR；新增規則需在 `harness/architecture.test.ts` 加一個會被擋下的案例。
 - 同一個錯誤發生兩次，就把它變成檢查或測試，不要只在文件加提醒。
 - 模組 registry 的規則以 `packages/contracts/fixtures/registry/` 為準；TypeScript 與 Go 都必須通過同一組範例。
-- 模擬登入只存在於 `mockauth` build tag；一般 build 沒有真實認證就必須拒絕啟動，`corepack pnpm test:go` 會檢查。
+- 模擬登入只存在於 `mockauth` build tag；一般 build 缺少 Keycloak 或 Redis 設定時必須拒絕啟動，`corepack pnpm test:go` 會檢查。
 
 ## Quality gate
 - lint/typecheck/unit/build；Go test ./...、go vet ./...；有容器時執行 integration 與 Playwright。

@@ -9,12 +9,15 @@ import (
 )
 
 // RequireSession rejects anonymous requests with JSON, never with a redirect.
-func RequireSession(resolver session.Resolver) func(http.Handler) http.Handler {
+func RequireSession(resolve func(http.ResponseWriter, *http.Request) (session.Session, error)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			s, ok := resolver.Resolve(r)
-			if !ok || s.User.Subject == "" {
-				httpx.WriteError(w, r, httpx.ErrAuthRequired)
+			s, err := resolve(w, r)
+			if err == nil && s.User.Subject == "" {
+				err = httpx.ErrAuthRequired
+			}
+			if err != nil {
+				httpx.WriteError(w, r, err)
 				return
 			}
 			next.ServeHTTP(w, r.WithContext(session.With(r.Context(), s)))

@@ -2,6 +2,7 @@
 package apitest
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,8 @@ func (u Users) Authenticate(r *http.Request) (auth.Principal, bool) {
 	p, ok := u[r.Header.Get("Authorization")]
 	return p, ok
 }
+
+func (u Users) Ready(context.Context) error { return nil }
 
 var Personas = Users{
 	"alice": {Subject: fixture.AliceID, Name: "Alice", Roles: []string{"chat", "drive", "task"}},

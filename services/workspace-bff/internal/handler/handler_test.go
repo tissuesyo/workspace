@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/tissuesyo/workspace/services/platform/auth"
+	"github.com/tissuesyo/workspace/services/platform/httpx"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/config"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/registry"
 	"github.com/tissuesyo/workspace/services/workspace-bff/internal/session"
@@ -22,21 +24,28 @@ import (
 const origin = "https://workspace.test"
 
 // sessions reads the persona from a cookie, as a real session store would.
-type sessions map[string]session.Session
+type sessions struct {
+	session.Service
+	people map[string]session.Session
+}
 
-func (s sessions) Resolve(r *http.Request) (session.Session, bool) {
+func (s sessions) Resolve(_ http.ResponseWriter, r *http.Request) (session.Session, error) {
 	c, err := r.Cookie("session")
 	if err != nil {
-		return session.Session{}, false
+		return session.Session{}, httpx.ErrAuthRequired
 	}
-	found, ok := s[c.Value]
-	return found, ok
+	if found, ok := s.people[c.Value]; ok {
+		return found, nil
+	}
+	return session.Session{}, httpx.ErrAuthRequired
 }
 
-var people = sessions{
+func (sessions) Ready(context.Context) error { return nil }
+
+var people = sessions{people: map[string]session.Session{
 	"alice": {User: auth.Principal{Subject: "a", Name: "Alice", Roles: []string{"chat", "drive", "task"}}, CSRFToken: "csrf-alice", Credential: "Bearer server-side-alice"},
 	"bob":   {User: auth.Principal{Subject: "b", Name: "Bob", Roles: []string{"chat", "task"}}, CSRFToken: "csrf-bob", Credential: "Bearer server-side-bob"},
-}
+}}
 
 type upstream struct {
 	*httptest.Server

@@ -80,6 +80,7 @@ var (
 	ErrTooLarge     = Error{http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "The request is too large"}
 	ErrInternal     = Error{http.StatusInternalServerError, "INTERNAL", "Something went wrong"}
 	ErrUpstream     = Error{http.StatusBadGateway, "UPSTREAM_ERROR", "The service is unavailable"}
+	ErrUnavailable  = Error{http.StatusServiceUnavailable, "UNAVAILABLE", "The service is not ready"}
 	ErrTimeout      = Error{http.StatusGatewayTimeout, "UPSTREAM_TIMEOUT", "The service took too long"}
 )
 
@@ -165,7 +166,8 @@ func Log(next http.Handler) http.Handler {
 }
 
 // NewRouter returns a router with the shared middleware, health routes and JSON 404 responses.
-func NewRouter(trustRequestID bool) *chi.Mux {
+// ready reports whether the dependencies that every request needs are available.
+func NewRouter(trustRequestID bool, ready func(context.Context) error) *chi.Mux {
 	router := chi.NewRouter()
 	router.Use(RequestIDs(trustRequestID), Log)
 	notFound := func(w http.ResponseWriter, r *http.Request) { WriteError(w, r, ErrNotFound) }
@@ -175,7 +177,14 @@ func NewRouter(trustRequestID bool) *chi.Mux {
 		WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	}
 	router.Get("/healthz", ok)
-	router.Get("/readyz", ok)
+	router.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		if err := ready(r.Context()); err != nil {
+			slog.Warn("not ready", "reason", err.Error())
+			WriteError(w, r, ErrUnavailable)
+			return
+		}
+		ok(w, r)
+	})
 	return router
 }
 
@@ -201,7 +210,7 @@ func Main(name string, build func() (http.Handler, error)) {
 }
 
 func probe(addr string) int {
-	client := http.Client{Timeout: 2 * time.Second}
+	client := http.Client{Timeout: 3 * time.Second}
 	response, err := client.Get("http://" + addr + "/readyz")
 	if err != nil {
 		return 1

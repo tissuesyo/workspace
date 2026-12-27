@@ -3,8 +3,20 @@ module github.com/tissuesyo/workspace/services/workspace-bff
 go 1.27.0
 
 require (
+	github.com/alicebob/miniredis/v2 v2.41.0
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/redis/go-redis/v9 v9.24.1
 	github.com/tissuesyo/workspace/services/platform v0.0.0
+	golang.org/x/oauth2 v0.38.0
+)
+
+require (
+	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/go-jose/go-jose/v4 v4.1.8 // indirect
+	github.com/yuin/gopher-lua v1.1.1 // indirect
+	go.uber.org/atomic v1.12.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
 
 replace github.com/tissuesyo/workspace/services/platform => ../platform

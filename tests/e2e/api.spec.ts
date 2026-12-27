@@ -71,6 +71,6 @@ test("mock personas see only their modules, and anonymous callers get 401", asyn
 
   await actAs(page.context(), stack.url, "nobody");
   await page.goto("/");
-  await expect(page.getByRole("alert")).toContainText("重新登入");
+  await expect(page.getByRole("alert")).toContainText("請先登入");
   problems.length = 0;
 });

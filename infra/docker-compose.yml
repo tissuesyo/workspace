@@ -1,5 +1,5 @@
-# The Workspace. Until Phase 3 adds Keycloak and Redis, the Go services in this file refuse to
-# start. For a local demo without sign-in, add docker-compose.mock.yml.
+# The Workspace with a test Keycloak. Run `node tools/setup-local.mjs` once before the first start.
+# It has no mock sign-in: images never use the build tag for it, and harness tests check this.
 name: workspace
 
 x-hardened: &hardened
@@ -12,16 +12,80 @@ x-nginx: &nginx
   <<: *hardened
   tmpfs: ["/tmp:uid=101,gid=101,mode=0700"]
 
+x-api: &api
+  <<: *hardened
+  networks: [services, identity]
+  depends_on:
+    keycloak: { condition: service_healthy }
+    edge: { condition: service_started }
+  volumes: ["./certs/ca:/etc/ca:ro"]
+
+x-oidc: &oidc
+  OIDC_ISSUER: https://auth.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}/realms/workspace
+  OIDC_CLIENT_ID: workspace-bff
+  SSL_CERT_FILE: /etc/ca/ca.pem
+
 services:
   edge:
     <<: *nginx
     build: ./nginx
     image: workspace/edge
-    ports: ["127.0.0.1:${WORKSPACE_PORT:-8088}:8080"]
-    networks: [public, web]
-    depends_on:
-      workspace-bff: { condition: service_healthy }
-      shell-static: { condition: service_healthy }
+    ports: ["127.0.0.1:${WORKSPACE_PORT:-443}:${WORKSPACE_PORT:-443}"]
+    volumes: ["./certs:/etc/nginx/certs:ro"]
+    networks:
+      public:
+      web:
+      idp:
+      # Services reach Keycloak through its public name, so TLS and the issuer are really checked.
+      identity: { aliases: [auth.test] }
+
+  # TEST ONLY: demo users, one node, data in memory.
+  keycloak:
+    <<: *hardened
+    build: ./keycloak
+    image: workspace/keycloak-test
+    environment:
+      KC_HOSTNAME: https://auth.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run node tools/setup-local.mjs}
+      WORKSPACE_ORIGIN: https://workspace.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?run node tools/setup-local.mjs}
+    tmpfs:
+      - /tmp:uid=1000,gid=0
+      - /opt/keycloak/data/h2:uid=1000,gid=0
+      - /opt/keycloak/data/tmp:uid=1000,gid=0
+    networks: [idp]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Sessions live in memory only. A restart signs everyone out.
+  redis:
+    <<: *hardened
+    image: redis:8.12.2-alpine
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run node tools/setup-local.mjs}
+    command:
+      - sh
+      - -c
+      - printf 'requirepass %s\nsave ""\nappendonly no\nmaxmemory 64mb\nmaxmemory-policy noeviction\n' "$$REDIS_PASSWORD" | exec redis-server -
+    tmpfs: ["/data:uid=999,gid=1000", /tmp]
+    networks: [sessions]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   shell-static:
     <<: *nginx
@@ -45,36 +109,49 @@ services:
     networks: [web]
 
   workspace-bff:
-    <<: *hardened
+    <<: *api
+    depends_on:
+      keycloak: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      edge: { condition: service_started }
     build: { context: ../services, dockerfile: workspace-bff/Dockerfile }
     image: workspace/bff
     environment:
-      PUBLIC_ORIGIN: http://127.0.0.1:${WORKSPACE_PORT:-8088}
+      <<: *oidc
+      PUBLIC_ORIGIN: https://workspace.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      OIDC_CLIENT_SECRET: ${BFF_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run node tools/setup-local.mjs}
+      SESSION_IDLE: 30m
+      SESSION_ABSOLUTE: 8h
       REGISTRY_FILE: /etc/workspace/registry.json
       CHAT_API_URL: http://chat-api:8080
       DRIVE_API_URL: http://drive-api:8080
       TASK_API_URL: http://task-api:8080
     # The directory is mounted, not the file, so that replacing the file is visible.
-    volumes: ["./registry:/etc/workspace:ro"]
-    networks: [web, services]
+    volumes: ["./registry:/etc/workspace:ro", "./certs/ca:/etc/ca:ro"]
+    networks: [web, services, identity, sessions]
   chat-api:
-    <<: *hardened
+    <<: *api
+    environment: { <<: *oidc, OIDC_AUDIENCE: chat-api }
     build: { context: ../services, dockerfile: chat-api/Dockerfile }
     image: workspace/chat-api
-    networks: [services]
   drive-api:
-    <<: *hardened
+    <<: *api
+    environment: { <<: *oidc, OIDC_AUDIENCE: drive-api }
     build: { context: ../services, dockerfile: drive-api/Dockerfile }
     image: workspace/drive-api
-    networks: [services]
   task-api:
-    <<: *hardened
+    <<: *api
+    environment: { <<: *oidc, OIDC_AUDIENCE: task-api }
     build: { context: ../services, dockerfile: task-api/Dockerfile }
     image: workspace/task-api
-    networks: [services]
 
 # Only the edge joins a network with a route to the host. Others cannot reach the internet.
 networks:
   public:
   web: { internal: true }
   services: { internal: true }
+  identity: { internal: true }
+  idp: { internal: true }
+  sessions: { internal: true }

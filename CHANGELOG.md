@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4 — 2026-12-27
+- 完成 Phase 3：Keycloak 登入、Redis session、token refresh、登出、domain API 驗證與本機 HTTPS。詳見 docs/adr/0004-phase-3-decisions.md。
+- Compose 移除模擬登入，改用測試 Keycloak。
+
 ## v1.3 — 2026-12-27
 - 完成 Phase 2：Go domain API、BFF、Nginx、Dockerfile 與 Compose。詳見 docs/adr/0003-phase-2-decisions.md。
 - 本機 stack 改用真實 Go 服務，移除模擬 API。gate 新增 Go 檢查與容器測試。

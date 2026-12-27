@@ -13,6 +13,7 @@
     "test": "vitest run",
     "build": "corepack pnpm -r --filter \"./apps/*\" run build",
     "release:local": "node tools/local-edge/release.mjs",
+    "setup:local": "node tools/setup-local.mjs",
     "start:local": "node tools/local-edge/start.mjs",
     "test:e2e": "playwright test --trace off",
     "spec:validate": "node harness/spec-validate.mjs",

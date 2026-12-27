@@ -1,9 +1,10 @@
 import type { Locale, RegistryResult, WorkspaceContext } from "@workspace/contracts";
 import { Button, cn } from "@workspace/ui";
-import { House, Menu, Moon, Sun, X } from "lucide-react";
+import { House, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { usePreferences } from "../../app/preferences.tsx";
+import { signOut } from "../../app/session.ts";
 import { ModuleIcon } from "./module-icon.tsx";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -21,6 +22,7 @@ export function Layout({
 }) {
   const { t, theme, locale, setTheme, setLocale } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutState, setSignOutState] = useState<"idle" | "busy" | "failed">("idle");
   const dark = theme === "dark";
 
   return (
@@ -58,7 +60,19 @@ export function Layout({
         >
           {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
         </Button>
-        <span className="text-sm font-medium">{user.displayName}</span>
+        <span className="hidden text-sm font-medium sm:inline">{user.displayName}</span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("signOut")}
+          disabled={signOutState === "busy"}
+          onClick={() => {
+            setSignOutState("busy");
+            signOut().catch(() => setSignOutState("failed"));
+          }}
+        >
+          <LogOut aria-hidden />
+        </Button>
       </header>
       <nav
         id="module-navigation"
@@ -81,6 +95,11 @@ export function Layout({
         ))}
       </nav>
       <main className="min-w-0 p-4 md:p-8">
+        {signOutState === "failed" && (
+          <p role="alert" className="mb-4 text-sm">
+            {t("signOutFailed")}
+          </p>
+        )}
         <Outlet />
       </main>
     </div>
