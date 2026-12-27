@@ -49,7 +49,7 @@ docker compose -f infra/docker-compose.yml down
 | infra/ | Nginx、Compose 與模組 registry |
 | harness/ | 驗收指令、架構規則測試、規格與測試的追溯表 |
 | docs/verification/ | 各階段報告與自動產生的證據 |
-| openspec/changes/bootstrap-workspace-poc/ | 尚未實作的 change（proposal、design、tasks、delta specs）|
+| openspec/changes/bootstrap-workspace-poc/ | 已實作、待使用者同意 archive 的 change（proposal、design、tasks、delta specs）|
 
 規格以 OpenSpec delta requirements 作為行為基準；其他根目錄文件提供設計與補充驗收細節。若有衝突，先提出差異並更新文件，不自行猜測。OpenSpec specs/ 目前沒有已完成的 capability；待證據通過後才依工具流程 archive/merge。
 

@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -75,6 +76,10 @@ func (i *Issuer) Ready(ctx context.Context) error {
 	return err
 }
 
+// A role gives access to the module with the same ID. This form leaves out Keycloak's own roles,
+// such as offline_access, and lets a new module work without a new build.
+var modulePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
 // Verifier accepts access tokens that the issuer signed for one client and one audience.
 type Verifier struct {
 	Issuer   *Issuer
@@ -114,7 +119,7 @@ func (v Verifier) Verify(ctx context.Context, raw string) (Principal, error) {
 		p.Name = claims.Username
 	}
 	for _, role := range claims.RealmAccess.Roles {
-		if role == "chat" || role == "drive" || role == "task" {
+		if modulePattern.MatchString(role) && !strings.HasPrefix(role, "default-roles-") {
 			p.Roles = append(p.Roles, role)
 		}
 	}

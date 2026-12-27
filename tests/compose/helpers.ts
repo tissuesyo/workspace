@@ -2,7 +2,9 @@ import { expect, type APIRequestContext, type BrowserContext, type Page } from "
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
+export const root = fileURLToPath(new URL("../../", import.meta.url));
 export const project = "workspace-test";
 export const port = process.env.WORKSPACE_PORT!;
 export const ORIGIN = `https://workspace.test:${port}`;

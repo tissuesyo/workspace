@@ -13,8 +13,10 @@ FROM nginx:1.30.9-alpine
 ARG MODULE_VERSION=1.0.0
 COPY infra/nginx/base.conf /etc/nginx/nginx.conf
 COPY infra/nginx/static.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /src/apps/chat-remote/dist /srv/modules/chat/${MODULE_VERSION}
+COPY infra/nginx/publish.sh /publish.sh
+COPY --from=build /src/apps/chat-remote/dist /release/chat/${MODULE_VERSION}
+RUN mkdir -p /srv/modules/chat && chown nginx:nginx /srv/modules/chat
 USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=5s --timeout=3s --retries=6 CMD ["wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["sh", "/publish.sh"]

@@ -1,0 +1,15 @@
+{
+  "id": "calendar",
+  "label": {
+    "zh-TW": "行事曆",
+    "en": "Calendar"
+  },
+  "icon": "calendar",
+  "route": "/calendar",
+  "entry": "/modules/calendar/1.0.0/mf-manifest.json",
+  "remoteName": "calendar",
+  "exposedModule": "./App",
+  "contractVersion": 1,
+  "enabled": true,
+  "version": "1.0.0"
+}

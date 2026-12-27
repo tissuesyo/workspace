@@ -1,0 +1,3 @@
+~^/modules/chat/  chat-static:8080;
+~^/modules/drive/ drive-static:8080;
+~^/modules/task/  task-static:8080;

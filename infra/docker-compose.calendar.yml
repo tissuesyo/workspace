@@ -1,0 +1,15 @@
+# Example of a new module. It adds one container and changes no existing one. See docs/RUNBOOK.md.
+services:
+  calendar-static:
+    build: { context: .., dockerfile: apps/calendar-remote/Dockerfile }
+    image: workspace/calendar-remote:1.0.0
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    tmpfs: ["/tmp:uid=101,gid=101,mode=0700"]
+    volumes: ["calendar-releases:/srv/modules/calendar"]
+    networks: [web]
+
+volumes:
+  calendar-releases:

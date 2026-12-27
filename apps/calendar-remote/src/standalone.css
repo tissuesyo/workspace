@@ -1,0 +1,4 @@
+/* Development only. The federated entry never imports this file. */
+@import "tailwindcss";
+@import "@workspace/design-tokens/theme.css";
+@import "@workspace/design-tokens/values.css";

@@ -99,7 +99,7 @@ func (p *IDP) Access(ttl time.Duration) Claims {
 	return Claims{
 		"iss": p.URL, "sub": "alice-id", "aud": []string{"chat-api", "drive-api", "task-api"},
 		"exp": time.Now().Add(ttl).Unix(), "iat": time.Now().Unix(), "typ": "Bearer", "azp": ClientID,
-		"given_name": "Alice", "realm_access": map[string]any{"roles": []string{"chat", "drive", "task", "offline_access"}},
+		"given_name": "Alice", "realm_access": map[string]any{"roles": []string{"chat", "drive", "task", "offline_access", "uma_authorization", "default-roles-workspace"}},
 	}
 }
 
