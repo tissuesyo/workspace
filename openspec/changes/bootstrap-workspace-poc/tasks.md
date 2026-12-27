@@ -18,6 +18,6 @@
 - [x] 3.3 CSRF, role / ownership and domain token validation.
 - [x] 3.4 AUTH-01–12 real integration and phase-3 gate; no mock bypass in full profile.
 ## 4. Delivery
-- [ ] 4.1 Compose, health, runbook, environment config, clean startup.
-- [ ] 4.2 MF-02, MF-07–08, OPS-01–03 and regression E2E.
+- [x] 4.1 Compose, health, runbook, environment config, clean startup.
+- [x] 4.2 MF-02, MF-07–08, OPS-01–03 and regression E2E.
 - [ ] 4.3 Final evidence, known limits, demo and user approval for archive.
