@@ -59,7 +59,7 @@ test("OPS-01 a clean start is healthy, and no secret is in Git or in an image", 
       /^[A-Z_]+(?:SECRET|PASSWORD)=(.+)$/gm,
     ),
   ].map(([, value]) => value!);
-  expect(secrets).toHaveLength(4);
+  expect(secrets).toHaveLength(6);
   const images = [...new Set(list.map((line) => line.split(" ")[0]!))];
   const places = {
     images: docker("image", "inspect", ...images),

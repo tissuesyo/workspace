@@ -17,6 +17,7 @@ const env = {
   ...process.env,
   WORKSPACE_PORT: "8443",
   COMPOSE_PROJECT_NAME: "workspace-test",
+  COMPOSE_PROFILES: "sites",
   REGISTRY_DIR: join(config, "registry"),
   ROUTES_DIR: join(config, "routes"),
   // Test requests from Node check TLS against the local CA. The browser uses the system store.

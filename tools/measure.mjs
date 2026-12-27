@@ -8,7 +8,7 @@ import https from "node:https";
 import { cpus, totalmem } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { summarize } from "./statistics.mjs";
+import { requireComplete, summarize } from "./statistics.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const quick = process.argv.includes("--quick");
@@ -119,9 +119,7 @@ async function scenario(name, minimum, work) {
     seconds,
     ...extra,
   };
-  if (errors > 0 || times.length < minimum) {
-    throw new Error(`${name} is not valid: ${times.length} samples, ${errors} errors`);
-  }
+  requireComplete(name, times.length, errors, minimum);
   console.log(name, JSON.stringify(result));
   return result;
 }

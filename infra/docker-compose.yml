@@ -22,8 +22,27 @@ x-api: &api
 
 x-oidc: &oidc
   OIDC_ISSUER: https://auth.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}/realms/workspace
-  OIDC_CLIENT_ID: workspace-bff
   SSL_CERT_FILE: /etc/ca/ca.pem
+
+x-bff: &bff
+  <<: *api
+  depends_on:
+    keycloak: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    edge: { condition: service_started }
+  build: { context: ../services, dockerfile: workspace-bff/Dockerfile }
+  image: workspace/bff
+  # The directory is mounted, not the file, so that replacing the file is visible.
+  volumes: ["${REGISTRY_DIR:-./registry}:/etc/workspace:ro", "./certs/ca:/etc/ca:ro"]
+  networks: [web, services, identity, sessions]
+
+x-bff-settings: &bff-settings
+  <<: *oidc
+  REDIS_ADDR: redis:6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?run node tools/setup-local.mjs}
+  SESSION_IDLE: 30m
+  SESSION_ABSOLUTE: 8h
+  REGISTRY_FILE: /etc/workspace/registry.json
 
 services:
   edge:
@@ -51,7 +70,11 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run node tools/setup-local.mjs}
       WORKSPACE_ORIGIN: https://workspace.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      DRIVE_SITE_ORIGIN: https://drive.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      TASK_SITE_ORIGIN: https://task.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
       BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      DRIVE_SITE_CLIENT_SECRET: ${DRIVE_SITE_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      TASK_SITE_CLIENT_SECRET: ${TASK_SITE_CLIENT_SECRET:?run node tools/setup-local.mjs}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?run node tools/setup-local.mjs}
     tmpfs:
       - /tmp:uid=1000,gid=0
@@ -121,41 +144,51 @@ services:
     networks: [web]
 
   workspace-bff:
-    <<: *api
-    depends_on:
-      keycloak: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      edge: { condition: service_started }
-    build: { context: ../services, dockerfile: workspace-bff/Dockerfile }
-    image: workspace/bff
+    <<: *bff
     environment:
-      <<: *oidc
+      <<: *bff-settings
       PUBLIC_ORIGIN: https://workspace.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      OIDC_CLIENT_ID: workspace-bff
       OIDC_CLIENT_SECRET: ${BFF_CLIENT_SECRET:?run node tools/setup-local.mjs}
-      REDIS_ADDR: redis:6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?run node tools/setup-local.mjs}
-      SESSION_IDLE: 30m
-      SESSION_ABSOLUTE: 8h
-      REGISTRY_FILE: /etc/workspace/registry.json
       CHAT_API_URL: http://chat-api:8080
       DRIVE_API_URL: http://drive-api:8080
       TASK_API_URL: http://task-api:8080
-    # The directory is mounted, not the file, so that replacing the file is visible.
-    volumes: ["${REGISTRY_DIR:-./registry}:/etc/workspace:ro", "./certs/ca:/etc/ca:ro"]
-    networks: [web, services, identity, sessions]
+
+  # Separate sites with their own client and session, started with `--profile sites`.
+  drive-bff:
+    <<: *bff
+    profiles: [sites]
+    environment:
+      <<: *bff-settings
+      PUBLIC_ORIGIN: https://drive.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      SITE_MODULES: drive
+      OIDC_CLIENT_ID: drive-web
+      OIDC_CLIENT_SECRET: ${DRIVE_SITE_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      DRIVE_API_URL: http://drive-api:8080
+  task-bff:
+    <<: *bff
+    profiles: [sites]
+    environment:
+      <<: *bff-settings
+      PUBLIC_ORIGIN: https://task.test${WORKSPACE_PORT:+:${WORKSPACE_PORT}}
+      SITE_MODULES: task
+      OIDC_CLIENT_ID: task-web
+      OIDC_CLIENT_SECRET: ${TASK_SITE_CLIENT_SECRET:?run node tools/setup-local.mjs}
+      TASK_API_URL: http://task-api:8080
+
   chat-api:
     <<: *api
-    environment: { <<: *oidc, OIDC_AUDIENCE: chat-api }
+    environment: { <<: *oidc, OIDC_AUDIENCE: chat-api, OIDC_CLIENT_IDS: workspace-bff }
     build: { context: ../services, dockerfile: chat-api/Dockerfile }
     image: workspace/chat-api
   drive-api:
     <<: *api
-    environment: { <<: *oidc, OIDC_AUDIENCE: drive-api }
+    environment: { <<: *oidc, OIDC_AUDIENCE: drive-api, OIDC_CLIENT_IDS: "workspace-bff,drive-web" }
     build: { context: ../services, dockerfile: drive-api/Dockerfile }
     image: workspace/drive-api
   task-api:
     <<: *api
-    environment: { <<: *oidc, OIDC_AUDIENCE: task-api }
+    environment: { <<: *oidc, OIDC_AUDIENCE: task-api, OIDC_CLIENT_IDS: "workspace-bff,task-web" }
     build: { context: ../services, dockerfile: task-api/Dockerfile }
     image: workspace/task-api
 

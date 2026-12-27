@@ -2,17 +2,19 @@ import { expect, test } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import {
   AUTH,
+  callApi,
+  claimsOf,
   container,
   docker,
   keycloak,
   mutation,
   nav,
   ORIGIN,
-  project,
   SESSION,
   sessionCookie,
   signIn,
   storedSession,
+  storedTokens,
   title,
 } from "./helpers.ts";
 
@@ -113,9 +115,19 @@ test("AUTH-05 tokens stay on the server", async ({ page, context }) => {
     JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href]),
   );
   const { AccessToken, RefreshToken } = storedSession(session.value)!;
-  const secrets = [AccessToken!, RefreshToken!];
+  const secrets = [AccessToken!, RefreshToken!, ...Object.values(storedTokens(session.value))];
+  expect(secrets.length).toBeGreaterThan(3);
   expect(secrets.every((secret) => secret.length > 100)).toBe(true);
-  const logs = ["workspace-bff", "edge", "chat-api", "drive-api", "task-api", "redis", "keycloak"]
+  const logs = [
+    "workspace-bff",
+    "drive-bff",
+    "edge",
+    "chat-api",
+    "drive-api",
+    "task-api",
+    "redis",
+    "keycloak",
+  ]
     .map((service) => {
       const { stdout, stderr } = spawnSync("docker", ["logs", container(service)], {
         encoding: "utf8",
@@ -216,34 +228,20 @@ test("AUTH-09 a mutation needs the CSRF token and the right origin", async ({ pa
 
 test("AUTH-10 API-04 each API checks real Keycloak tokens itself", async ({ page, context }) => {
   await signIn(page, "bob");
-  const token = storedSession((await sessionCookie(context)).value)!.AccessToken!;
-  const claims = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as {
-    aud: string[];
-    typ: string;
-  };
-  expect([...claims.aud].sort()).toEqual(["chat-api", "drive-api", "task-api"]);
-  expect(claims.typ).toBe("Bearer");
-  // A container on the private network calls the API without the BFF.
-  const call = (url: string, authorization: string) => {
-    const { stderr } = spawnSync(
-      "docker",
-      [
-        ...["run", "--rm", "--network", `${project}_services`, "nginx:1.30.9-alpine"],
-        ...["wget", "-S", "-q", "-O", "/dev/null", "--header", `Authorization: ${authorization}`],
-        ...["--header", "X-User-Id: alice", `http://${url}`],
-      ],
-      { encoding: "utf8" },
-    );
-    return Number(/HTTP\/1\.1 (\d{3})/.exec(stderr)?.[1]);
-  };
+  expect((await page.request.get("/api/task/tasks")).status()).toBe(200);
+  const { value } = await sessionCookie(context);
+  const token = storedTokens(value)["task.read"]!;
+  expect(claimsOf(token).typ).toBe("Bearer");
   const [head, body, signature] = token.split(".") as [string, string, string];
   const swapped = signature[5] === "A" ? "B" : "A";
   const broken = `${head}.${body}.${signature.slice(0, 5)}${swapped}${signature.slice(6)}`;
-  expect(call("task-api:8080/api/task/tasks", `Bearer ${token}`)).toBe(200);
-  expect(call("drive-api:8080/api/drive/files", `Bearer ${token}`)).toBe(403);
-  expect(call("task-api:8080/api/task/tasks", `Bearer ${broken}`)).toBe(401);
-  expect(call("task-api:8080/api/task/tasks", "Bearer mock.alice")).toBe(401);
-  expect(call("task-api:8080/api/task/tasks", "")).toBe(401);
+  const tasks = "task-api:8080/api/task/tasks";
+  expect(callApi(tasks, `Bearer ${token}`)).toBe(200);
+  expect(callApi("drive-api:8080/api/drive/files", `Bearer ${token}`)).toBe(401);
+  expect(callApi(tasks, `Bearer ${storedSession(value)!.AccessToken!}`)).toBe(401);
+  expect(callApi(tasks, `Bearer ${broken}`)).toBe(401);
+  expect(callApi(tasks, "Bearer mock.alice")).toBe(401);
+  expect(callApi(tasks, "")).toBe(401);
 });
 
 test("AUTH-11 a user cannot see or change another user's items", async ({ page }) => {

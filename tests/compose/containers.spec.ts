@@ -116,7 +116,7 @@ test("containers are locked down, and only the edge is published on this compute
       PortBindings: Record<string, { HostIp: string }[]>;
     };
   }[];
-  expect(containers).toHaveLength(11);
+  expect(containers).toHaveLength(13);
   for (const { Name, Config, HostConfig } of containers) {
     expect(Config.User, Name).not.toMatch(/^(|0|root)(:|$)/);
     expect(HostConfig.ReadonlyRootfs, Name).toBe(true);
